@@ -12,6 +12,7 @@ window.ConfigAdmin = function (api) {
 
   var PAIR = { excludes: 1, warn: 1, question: 1 };
   var RULE_TYPES = [["excludes", "✗ not together"], ["requires", "→ needs"], ["warn", "! warning"], ["question", "? ask engineering"], ["note", "i note"]];
+  function online() { return !!(window.CONFIG_ONLINE && window.SB); }
   function uid(prefix) { return prefix + "-" + Math.random().toString(36).slice(2, 7); }
   function slug(s) { return window.PriceListImporter.slug(s); }
   function db() { return api.db(); }
@@ -49,8 +50,18 @@ window.ConfigAdmin = function (api) {
         cv.width = Math.round(im.width * s); cv.height = Math.round(im.height * s);
         var cx = cv.getContext("2d"); cx.fillStyle = "#fff"; cx.fillRect(0, 0, cv.width, cv.height); cx.drawImage(im, 0, 0, cv.width, cv.height);
         URL.revokeObjectURL(url);
-        var key = uid("img"); db().images = db().images || {}; db().images[key] = cv.toDataURL("image/jpeg", 0.82);
-        cb(key);
+        var key = uid("img"); db().images = db().images || {};
+        if (!online()) { db().images[key] = cv.toDataURL("image/jpeg", 0.82); cb(key); return; }
+        /* online: the picture goes to the private file storage; the products only keep its path */
+        flash("Uploading picture …");
+        cv.toBlob(function (blob) {
+          var path = "img/" + key + ".jpg";
+          window.SB.upload(path, blob).then(function () {
+            db().images[key] = URL.createObjectURL(blob);
+            db().imageFiles = db().imageFiles || {}; db().imageFiles[key] = path;
+            cb(key);
+          }).catch(function (e) { alert("The picture was not uploaded: " + e.message); });
+        }, "image/jpeg", 0.82);
       };
       im.onerror = function () { alert("This file is not a picture the browser can read."); };
       im.src = url;
@@ -65,7 +76,7 @@ window.ConfigAdmin = function (api) {
   }
   function move(arr, i, d) { var j = i + d; if (j < 0 || j >= arr.length) return false; var x = arr[i]; arr[i] = arr[j]; arr[j] = x; return true; }
   function tabs(active) {
-    return '<div class="admtabs">' + [["#/admin", "Products", "products"], ["#/import", "Upload price list", "import"], ["#/data", "Price list data", "data"], ["#/admin/backup", "Backup & publish", "backup"]].map(function (t) {
+    return '<div class="admtabs">' + [["#/admin", "Products", "products"], ["#/import", "Upload price list", "import"], ["#/data", "Price list data", "data"], ["#/admin/backup", "Backup & publish", "backup"]].concat(online() ? [["#/admin/accounts", "Accounts", "accounts"]] : []).map(function (t) {
       return '<a href="' + t[0] + '" class="' + (t[2] === active ? "on" : "") + '">' + t[1] + "</a>";
     }).join("") + '<span id="saved" class="saved"></span></div>';
   }
@@ -339,14 +350,17 @@ window.ConfigAdmin = function (api) {
   function viewBackup() {
     var d = db();
     var h = "<h1>Administration</h1>" + tabs("backup");
-    h += '<section class="group"><div class="gh"><h2>Where the products are saved</h2></div><div class="footnote" style="font-size:14px;color:var(--ink)">' +
+    if (online()) h += '<section class="group"><div class="gh"><h2>Online database</h2></div><div class="footnote" style="font-size:14px;color:var(--ink)">' +
+      "<p>Every change is saved at once in <b>the online database (Supabase)</b>" + (d.updatedAt ? " – last change " + esc(new Date(d.updatedAt).toLocaleString("da-DK")) : "") + ". Everybody who signs in sees the same products. Supabase also keeps the last 30 versions.</p>" +
+      "<p>Download a copy now and then to keep one on your computer. Pictures are not in this file; they stay in the online file storage.</p></div></section>";
+    else h += '<section class="group"><div class="gh"><h2>Where the products are saved</h2></div><div class="footnote" style="font-size:14px;color:var(--ink)">' +
       "<p>Right now your changes are saved in <b>" + esc(window.ConfigStore.where) + "</b>" + (d.updatedAt ? " (last change " + esc(new Date(d.updatedAt).toLocaleString("da-DK")) + ")" : "") + ". " +
       "Other people see your changes when they are <b>published</b> as a new version of the site.</p>" +
       "<p><b>To publish:</b> click <i>Download product data</i> and give the file to Claude. It becomes the new version on the TEST site, protected with the access password.</p>" +
       '<p class="muted">Later the products will be saved in the online database, and every change will be visible to everybody at once.</p></div></section>';
     h += '<div class="admbar" style="flex-wrap:wrap"><button class="btn" id="bDown">Download product data (.json)</button>' +
       '<label class="btn secondary">Restore from file…<input type="file" id="bUp" accept=".json" hidden></label>' +
-      '<button class="btn secondary bad" id="bReset">Discard my changes (back to the published version)</button></div>';
+      (online() ? "" : '<button class="btn secondary bad" id="bReset">Discard my changes (back to the published version)</button>') + "</div>";
     var nP = d.catalog.length, nM = d.models.length, nO = 0; d.models.forEach(function (m) { m.groups.forEach(function (g) { nO += g.options.length; }); });
     h += '<p class="lead">' + nP + " products, " + nM + " with configuration, " + nO + " options." + (d.dirty ? " There are changes that are not published yet." : " No changes since the published version.") + "</p>";
     app.innerHTML = h;
@@ -360,15 +374,41 @@ window.ConfigAdmin = function (api) {
       f.text().then(function (t) {
         var x = JSON.parse(t);
         if (!x.catalog || !x.models) throw new Error("not a product data file");
-        if (!confirm("Replace all products in this browser with the file “" + f.name + "”?")) return;
+        if (!confirm("Replace all products " + (online() ? "in the online database" : "in this browser") + " with the file “" + f.name + "”?" + (online() ? " Pictures in the file are not uploaded." : ""))) return;
         d.catalog = x.catalog; d.models = x.models; if (x.pricelist) d.pricelist = x.pricelist;
         changed("Restored"); viewBackup();
       }).catch(function (err) { alert("Could not read the file: " + err.message); });
     };
-    document.getElementById("bReset").onclick = function () {
+    if (document.getElementById("bReset")) document.getElementById("bReset").onclick = function () {
       if (!confirm("Discard all changes made in this browser and go back to the published products?")) return;
       api.resetDb(); viewBackup(); flash("Back to published version");
     };
+  }
+
+  /* ---------- accounts (online database): approve people and give them a role ---------- */
+  function viewAccounts() {
+    if (!online()) { location.hash = "#/admin"; return; }
+    app.innerHTML = "<h1>Administration</h1>" + tabs("accounts") + '<p class="lead">Loading accounts …</p>';
+    Promise.all([window.SB.members(), window.SB.roles()]).then(function (r) {
+      var list = r[0] || [], roles = r[1] || [];
+      var h = "<h1>Administration</h1>" + tabs("accounts");
+      h += '<p class="lead">New accounts wait here until you set them to <b>active</b> and give them a role. <b>Administrator</b> edits products; <b>Sales</b> sees item numbers, drafts and spare parts; every other role sees the published products like a customer. The spare parts portal uses the same accounts when it is in the same Supabase project.</p>';
+      h += '<table class="adm"><thead><tr><th>Name</th><th>E-mail</th><th>Company</th><th>Asked</th><th>Status</th><th>Role</th></tr></thead><tbody>' + list.map(function (u, i) {
+        return "<tr" + (u.status === "pending" ? ' style="background:var(--warn-soft)"' : "") + "><td><b>" + esc(u.name || "") + "</b>" + (u.message ? "<br><small>" + esc(u.message) + "</small>" : "") + "</td><td>" + esc(u.email) + "</td><td>" + esc(u.company || "") + "</td>" +
+          "<td>" + esc(u.created_at ? new Date(u.created_at).toLocaleDateString("da-DK") : "") + "</td>" +
+          '<td><select data-acc="' + i + '" data-f="status">' + ["pending", "active", "blocked"].map(function (s) { return "<option" + (u.status === s ? " selected" : "") + ">" + s + "</option>"; }).join("") + "</select></td>" +
+          '<td><select data-acc="' + i + '" data-f="role"><option value="">— none —</option>' + roles.map(function (ro) { return '<option value="' + esc(ro.id) + '"' + (u.role === ro.id ? " selected" : "") + ">" + esc(ro.name) + "</option>"; }).join("") + "</select></td></tr>";
+      }).join("") + "</tbody></table>";
+      app.innerHTML = h;
+      app.querySelectorAll("[data-acc]").forEach(function (el) {
+        el.onchange = function () {
+          var u = list[+el.getAttribute("data-acc")], patch = {}; patch[el.getAttribute("data-f")] = el.value || null;
+          if (patch.status === "active" && !u.approved_at) patch.approved_at = new Date().toISOString();
+          window.SB.setMember(u.user_id, patch).then(function () { Object.assign(u, patch); flash("Saved"); })
+            .catch(function (e) { alert("Not saved: " + e.message); viewAccounts(); });
+        };
+      });
+    }).catch(function (e) { app.innerHTML = "<h1>Administration</h1>" + tabs("accounts") + '<div class="notes">Could not load the accounts: ' + esc(e.message) + "</div>"; });
   }
 
   /* ---------- structure map: product → steps → options → item numbers / drawings → parts → sub-assemblies ---------- */
@@ -528,6 +568,7 @@ window.ConfigAdmin = function (api) {
     view: function (sub, id) {
       if (sub === "edit") viewEditor(id);
       else if (sub === "map") viewMap(id);
+      else if (sub === "accounts") viewAccounts();
       else if (sub === "backup") viewBackup();
       else viewProducts();
     }

@@ -15,7 +15,17 @@
   "use strict";
   var KEY = "configurator-db-v1";
   var LEGACY_IMPORT = "configurator-imported-v1";
-  var PUB_IMAGES = {};   /* pictures of the published data: not copied into this browser */
+  var PUB_IMAGES = {};
+  /* online database (Supabase): set when the page was opened with an e-mail sign-in */
+  var REMOTE = null;   /* { version, queue } */
+  function remoteData(db) {
+    var full = window.CONFIG_DATA || {}, out = {}, used = usedImages(db), files = {};
+    Object.keys(full).forEach(function (k) { if (k !== "images") out[k] = full[k]; });
+    Object.keys(db.imageFiles || {}).forEach(function (k) { if (used[k]) files[k] = db.imageFiles[k]; });
+    out.pricelist = db.pricelist; out.catalog = db.catalog; out.models = db.models; out.imageFiles = files;
+    out.updatedAt = db.updatedAt;
+    return out;
+  }   /* pictures of the published data: not copied into this browser */
 
   /* keys of all pictures the products point to */
   function usedImages(db) {
@@ -62,6 +72,15 @@
     load: function (published) {
       var db = null;
       PUB_IMAGES = published.images || {};
+      if (window.CONFIG_ONLINE && window.SB) {
+        REMOTE = { version: window.CONFIG_ONLINE.version, queue: Promise.resolve() };
+        Store.where = "the online database (Supabase)";
+        db = clone({ pricelist: published.pricelist, catalog: published.catalog, models: published.models });
+        db.images = Object.assign({}, published.images || {});
+        db.imageFiles = Object.assign({}, (window.CONFIG_DATA && window.CONFIG_DATA.imageFiles) || {});
+        db.updatedAt = window.CONFIG_DATA && window.CONFIG_DATA.updatedAt;
+        return { db: db, outdated: false };
+      }
       try { db = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
       if (db) db.images = Object.assign({}, PUB_IMAGES, db.images || {});
       var base = hash(JSON.stringify(published));
@@ -70,8 +89,16 @@
       return { db: db, outdated: db.base !== base };
     },
     save: function (db) {
-      db.dirty = true;
       db.updatedAt = new Date().toISOString();
+      if (REMOTE) {
+        var data = remoteData(db);
+        Store.saving = true;
+        REMOTE.queue = REMOTE.queue.then(function () { return window.SB.save(data, REMOTE.version); })
+          .then(function (v) { REMOTE.version = v; Store.saving = false; })
+          .catch(function (e) { Store.saving = false; alert("Not saved in the online database: " + e.message); });
+        return;
+      }
+      db.dirty = true;
       var keep = {}, used = usedImages(db);
       Object.keys(db.images || {}).forEach(function (k) { if (used[k] && db.images[k] !== PUB_IMAGES[k]) keep[k] = db.images[k]; });
       var copy = Object.assign({}, db, { images: keep });
@@ -79,6 +106,7 @@
       catch (e) { throw new Error("This browser has no room for more pictures. Use smaller pictures or remove some. (" + e.name + ")"); }
     },
     reset: function (published) {
+      if (REMOTE) { location.reload(); return published; }
       localStorage.removeItem(KEY);
       return seed(published);
     },
@@ -90,6 +118,7 @@
     },
     upsertModel: upsertModel,
     usedImages: usedImages,
+    online: function () { return !!REMOTE; },
     norm: norm,
     where: "this browser"
   };

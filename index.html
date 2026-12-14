@@ -132,6 +132,7 @@
   .lockbox .brand .dot { width: 12px; height: 12px; border-radius: 3px; background: var(--accent); }
   .lockbox p { margin: 0; color: var(--muted); font-size: 14px; }
   .lockbox input { border: 1px solid var(--line); border-radius: 8px; padding: 9px 11px; }
+  .olmsg { min-height: 1.2em; font-size: 13px; color: var(--accent); }
   #lockMsg { min-height: 1.2em; font-size: 13px; color: var(--accent); }
 
   /* users + administration */
@@ -310,9 +311,11 @@
   </div>
 </div>
 
-<script src="importer.js?v=mxnqao2k"></script>
-<script src="store.js?v=mxnqao2k"></script>
-<script src="admin.js?v=mxnqao2k"></script>
+<script src="supabase-config.js?v=mxnrcrfu"></script>
+<script src="sb.js?v=mxnrcrfu"></script>
+<script src="importer.js?v=mxnrcrfu"></script>
+<script src="store.js?v=mxnrcrfu"></script>
+<script src="admin.js?v=mxnrcrfu"></script>
 <script>
 window.startApp = function () {
   "use strict";
@@ -334,6 +337,7 @@ window.startApp = function () {
 
   /* ---------- state ---------- */
   var state = load() || { market: "EU", mode: "customer", series: "all", configs: {}, customer: {}, discount: 0 };
+  if (window.CONFIG_ONLINE) { state.role = window.CONFIG_ONLINE.role; }
   function load() { try { return JSON.parse(localStorage.getItem(STORE)); } catch (e) { return null; } }
   function save() { try { localStorage.setItem(STORE, JSON.stringify(state)); } catch (e) {} }
 
@@ -864,7 +868,7 @@ window.startApp = function () {
     db: function () { return db; }, saveDb: saveDb, resetDb: resetDb, outdated: function () { return dbOutdated; }
   });
   function adminTabs(active) {
-    return '<div class="admtabs">' + [["#/admin", "Products", "products"], ["#/import", "Upload price list", "import"], ["#/data", "Price list data", "data"], ["#/admin/backup", "Backup & publish", "backup"]].map(function (t) {
+    return '<div class="admtabs">' + [["#/admin", "Products", "products"], ["#/import", "Upload price list", "import"], ["#/data", "Price list data", "data"], ["#/admin/backup", "Backup & publish", "backup"]].concat(window.CONFIG_ONLINE ? [["#/admin/accounts", "Accounts", "accounts"]] : []).map(function (t) {
       return '<a href="' + t[0] + '" class="' + (t[2] === active ? "on" : "") + '">' + t[1] + "</a>";
     }).join("") + "</div>";
   }
@@ -877,7 +881,11 @@ window.startApp = function () {
     var u = userOf(state.role);
     document.getElementById("who").innerHTML = u ? esc(u.label) + ' · <a href="#" id="signout">Sign out</a>' : "";
     var so = document.getElementById("signout");
-    if (so) so.onclick = function (e) { e.preventDefault(); state.role = null; save(); location.hash = "#/"; route(); };
+    if (so) so.onclick = function (e) {
+      e.preventDefault(); state.role = null; save();
+      if (window.CONFIG_ONLINE) { window.SB.signOut(); location.hash = "#/"; location.reload(); return; }
+      location.hash = "#/"; route();
+    };
     document.getElementById("navData").style.display = sales() && !isAdmin() ? "" : "none";
     document.getElementById("navAdmin").style.display = isAdmin() ? "" : "none";
   }
@@ -909,6 +917,142 @@ window.startApp = function () {
 (function () {
   "use strict";
   var KEY = "configurator-key-v1";
+  /* ---------- online database (Supabase): e-mail sign-in instead of the demo password ---------- */
+  if (window.SB) { startOnline(); return; }
+
+  function startOnline() {
+    var SEED = window.CONFIG_DATA || null;   /* local data files (only when working on this computer) */
+    window.CONFIG_DATA = null;
+    document.body.classList.add("locked");
+    var lock = document.getElementById("lock"), box = lock.querySelector(".lockbox");
+    lock.hidden = false;
+    function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+    function screen(html) { box.innerHTML = '<div class="brand"><span class="dot"></span>Configurator</div>' + html; }
+    function say(t, ok) { var m = document.getElementById("olMsg"); if (m) { m.textContent = t || ""; m.style.color = ok ? "var(--ok)" : ""; } }
+    function bye() { return '<button class="btn secondary" id="olOut">Sign out</button>'; }
+    function wireOut() { var b = document.getElementById("olOut"); if (b) b.onclick = function () { window.SB.signOut(); signInScreen(); }; }
+
+    function signInScreen(newAcc) {
+      screen("<p>" + (newAcc ? "Create your account. The Administrator approves it before you can see the products." : "Sign in with your e-mail.") + "</p>" +
+        '<input id="olEmail" type="email" placeholder="E-mail" autocomplete="username">' +
+        '<input id="olPw" type="password" placeholder="Password' + (newAcc ? " (min. 8 characters)" : "") + '" autocomplete="' + (newAcc ? "new-password" : "current-password") + '">' +
+        (newAcc ? '<input id="olName" placeholder="Your name"><input id="olCompany" placeholder="Company (optional)">' : "") +
+        '<button class="btn" id="olGo">' + (newAcc ? "Create account" : "Sign in") + "</button>" +
+        '<div id="olMsg" class="olmsg"></div>' +
+        '<a href="#" id="olSwitch" style="font-size:13px">' + (newAcc ? "I have an account – sign in" : "No account yet? Create one") + "</a>");
+      var em = document.getElementById("olEmail"), pw = document.getElementById("olPw"), go = document.getElementById("olGo");
+      em.focus();
+      document.getElementById("olSwitch").onclick = function (e) { e.preventDefault(); signInScreen(!newAcc); };
+      function run() {
+        var e = em.value.trim(), p = pw.value;
+        if (!e || !p) return say("Write your e-mail and password.");
+        if (newAcc && p.length < 8) return say("The password needs at least 8 characters.");
+        go.disabled = true; say("…", true);
+        var job = newAcc
+          ? window.SB.signUp(e, p, { name: document.getElementById("olName").value.trim(), company: document.getElementById("olCompany").value.trim() })
+          : window.SB.signIn(e, p);
+        job.then(function (s) {
+          if (newAcc && !(s && s.access_token)) {
+            screen('<p><b>Almost done.</b></p><p>Open the link in the e-mail sent to <b>' + esc(e) + "</b>, then sign in here. The Administrator must approve your account.</p>" +
+              '<button class="btn" id="olBack">Sign in</button>');
+            document.getElementById("olBack").onclick = function () { signInScreen(false); };
+            return;
+          }
+          afterSignIn();
+        }).catch(function (err) { go.disabled = false; say(err.message); });
+      }
+      go.onclick = run;
+      [em, pw].forEach(function (x) { x.onkeydown = function (ev) { if (ev.key === "Enter") run(); }; });
+    }
+
+    function afterSignIn() {
+      screen('<p>Opening …</p><div id="olMsg" class="olmsg"></div>');
+      window.SB.me().then(function (me) {
+        if (me.status !== "active" || !me.role) {
+          screen("<p><b>Your account waits for approval.</b></p><p>Signed in as " + esc(me.email || "") + ". The Administrator must approve it and give it a role.</p>" + bye());
+          wireOut(); return;
+        }
+        var role = me.role === "admin" ? "admin" : me.role === "sales" ? "sales" : "customer";
+        return window.SB.load().then(function (row) {
+          if (!row) return emptyScreen(me, role);
+          return openData(row.data, row.version, me, role);
+        });
+      }).catch(function (err) {
+        screen('<p>Could not open the online database.</p><div class="olmsg">' + esc(err.message) + "</div>" + bye());
+        wireOut();
+      });
+    }
+
+    /* the online database has no products yet */
+    function emptyScreen(me, role) {
+      if (role !== "admin") {
+        screen("<p>There are no products in the online database yet. The Administrator adds them.</p>" + bye()); wireOut(); return;
+      }
+      screen("<p><b>The online database is empty.</b></p><p>Start with the products of the demo – the structure only, <b>without pictures and without prices</b> – or start empty. Your own drawings you upload afterwards in Administration.</p>" +
+        (SEED ? "" : '<input id="olDemoPw" type="password" placeholder="Demo password (to copy the demo products)">') +
+        '<button class="btn" id="olCopy">Copy the demo products (no pictures)</button>' +
+        '<button class="btn secondary" id="olEmpty">Start empty</button><div id="olMsg" class="olmsg"></div>' + bye());
+      wireOut();
+      document.getElementById("olEmpty").onclick = function () { create(blank(SEED)); };
+      document.getElementById("olCopy").onclick = function () {
+        if (SEED) return create(clean(SEED));
+        var p = document.getElementById("olDemoPw").value; if (!p) return say("Write the demo password.");
+        say("Opening the demo …", true);
+        demoData(p).then(function (d) { create(clean(d)); }).catch(function () { say("Wrong demo password."); });
+      };
+      function create(data) {
+        say("Saving …", true);
+        window.SB.create(data).then(function (v) { openData(data, v, me, role); }).catch(function (err) { say(err.message); });
+      }
+    }
+    function demoData(p) {
+      return fetch("data.enc", { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error("no demo"); return r.arrayBuffer(); }).then(function (buf) {
+        return crypto.subtle.importKey("raw", new TextEncoder().encode(p), "PBKDF2", false, ["deriveKey"]).then(function (base) {
+          return crypto.subtle.deriveKey({ name: "PBKDF2", salt: new Uint8Array(buf, 0, 16), iterations: 600000, hash: "SHA-256" }, base, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+        }).then(function (k) { return crypto.subtle.decrypt({ name: "AES-GCM", iv: new Uint8Array(buf, 16, 12) }, k, new Uint8Array(buf, 28)); })
+          .then(function (plain) { return JSON.parse(new TextDecoder().decode(plain)); });
+      });
+    }
+    /* structure only: no pictures (they may show a logo), no prices */
+    function clean(d) {
+      d = JSON.parse(JSON.stringify(d));
+      delete d.images; d.imageFiles = {};
+      d.pricelist = Object.assign({}, d.pricelist, { showPrices: false });
+      (d.catalog || []).forEach(function (c) { delete c.image; });
+      (d.models || []).forEach(function (m) {
+        delete m.image;
+        m.groups.forEach(function (g) { delete g.image; g.options.forEach(function (o) { delete o.image; delete o.price; }); });
+      });
+      return d;
+    }
+    function blank(seed) {
+      return {
+        pricelist: { name: "Products", currency: "DKK", showPrices: false, vatNote: "excl. VAT" },
+        markets: seed ? seed.markets : [{ id: "EU", label: "EU" }, { id: "NON_EU", label: "Outside EU" }],
+        itemClasses: seed ? seed.itemClasses : [{ prefix: "40", label: "Sales item" }, { prefix: "10", label: "Part / assembly" }, { prefix: "20", label: "Part / assembly" }],
+        sparePartsBooks: [], catalog: [], models: [], imageFiles: {}
+      };
+    }
+
+    /* load the pictures (private files) and start */
+    function openData(data, version, me, role) {
+      var files = data.imageFiles || {}, keys = Object.keys(files), done = 0;
+      data.images = {};
+      screen('<p>Loading pictures … <span id="olN">0</span> / ' + keys.length + '</p><div id="olMsg" class="olmsg"></div>');
+      return Promise.all(keys.map(function (k) {
+        return window.SB.download(files[k]).then(function (b) { data.images[k] = URL.createObjectURL(b); })
+          .catch(function () { /* a missing file: the picture is left out */ })
+          .then(function () { var n = document.getElementById("olN"); if (n) n.textContent = ++done; });
+      })).then(function () {
+        window.CONFIG_DATA = data;
+        window.CONFIG_ONLINE = { version: version, role: role, me: me };
+        open();
+      });
+    }
+
+    if (window.SB.signedIn()) afterSignIn(); else signInScreen(false);
+  }
+
   if (window.CONFIG_DATA) { window.startApp(); return; }
   document.body.classList.add("locked");
   var lock = document.getElementById("lock"), pw = document.getElementById("lockPw"), msg = document.getElementById("lockMsg"), btn = document.getElementById("lockBtn");
@@ -920,7 +1064,7 @@ window.startApp = function () {
     });
   }
   function open() {
-    document.body.classList.remove("locked"); lock.remove(); window.startApp();
+    document.body.classList.remove("locked"); var l = document.getElementById("lock"); if (l) l.remove(); window.startApp();
   }
   function tryPassword() {
     var p = pw.value;
