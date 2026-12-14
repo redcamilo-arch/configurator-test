@@ -2,6 +2,7 @@
  * Administration of the configurator (role: Administrator).
  *   #/admin                 products: list, new, publish, order, delete
  *   #/admin/edit/<model>    product editor: specs, steps, options, rules
+ *   #/admin/map/<model>     structure map: steps → options → items → assemblies → parts
  *   #/admin/backup          download / restore / reset the product data
  * Every change is saved at once through the data store (store.js).
  */
@@ -163,7 +164,7 @@ window.ConfigAdmin = function (api) {
     var c = entryOf(m) || {}, SP = api.SP();
     var h = '<div class="crumbs"><a href="#/admin">Administration</a> › ' + esc(m.name) + "</div>";
     h += '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><h1 style="margin-right:auto">Edit ' + esc(m.name) + "</h1>" +
-      '<span id="saved" class="saved"></span><a class="btn secondary" href="#/configure/' + esc(m.id) + '">Preview</a><a class="btn" href="#/admin">Done</a></div>';
+      '<span id="saved" class="saved"></span><a class="btn secondary" href="#/admin/map/' + esc(m.id) + '">🗺 Structure map</a><a class="btn secondary" href="#/configure/' + esc(m.id) + '">Preview</a><a class="btn" href="#/admin">Done</a></div>';
 
     /* product */
     h += '<section class="group"><div class="gh"><h2>Product</h2></div><div class="form2">' +
@@ -370,9 +371,163 @@ window.ConfigAdmin = function (api) {
     };
   }
 
+  /* ---------- structure map: product → steps → options → item numbers / drawings → parts → sub-assemblies ---------- */
+  var mapOpen = {};
+  function asmBooks() { return (window.CONFIG_DATA && window.CONFIG_DATA.assemblies) || {}; }
+  function findAsm(book, no, page) {
+    var B = asmBooks(), books = book && B[book] ? [book] : Object.keys(B);
+    for (var i = 0; i < books.length; i++) if (B[books[i]][no]) return { book: books[i], no: no, a: B[books[i]][no] };
+    if (page) for (var j = 0; j < books.length; j++) {
+      var A = B[books[j]];
+      for (var k in A) if (A[k].p.indexOf(+page) >= 0) return { book: books[j], no: k, a: A[k] };
+    }
+    return null;
+  }
+  function combos(g) {
+    var n = g.options.length;
+    if (g.select === "many") return Math.pow(2, n) - (g.min ? 1 : 0);
+    return n + (g.optional ? 1 : 0);
+  }
+  function bookTitle(id) { var b = (window.CONFIG_DATA.sparePartsBooks || []).filter(function (x) { return x.id === id; })[0]; return b ? b.title : id; }
+
+  /* the tree as data: { id, kind, label (html), kids: [] } */
+  function buildTree(m) {
+    var used = {};
+    function asmNode(id, f, seen) {
+      seen = seen || {}; used[f.book + ":" + f.no] = 1;
+      var n = { id: id, kind: "asm", label: '<span class="k">Assembly</span><span class="itemno c10">' + esc(f.no) + "</span> " + esc(f.a.t || "(no title)") +
+        ' <small>' + esc(bookTitle(f.book)) + ", p. " + esc(f.a.p.join(", ")) + " · " + f.a.items.length + " parts</small>", kids: [] };
+      if (seen[f.no]) { n.label += ' <small class="bad">(repeats above)</small>'; return n; }
+      var s2 = Object.assign({}, seen); s2[f.no] = 1;
+      f.a.items.forEach(function (it, i) {
+        var sub = asmBooks()[f.book][it[2]];
+        if (sub) n.kids.push(asmNode(id + "/" + i, { book: f.book, no: it[2], a: sub }, s2));
+        else n.kids.push({ id: id + "/" + i, kind: "part", label: '<span class="k">' + esc(it[0]) + "</span>" + esc(it[1]) + ' × <span class="itemno c10">' + esc(it[2]) + "</span> " + esc(it[3] || ""), kids: [] });
+      });
+      n.label = n.label.replace('<span class="k">Assembly</span>', '<span class="k">' + (Object.keys(seen).length ? "Sub-assembly" : "Assembly") + "</span>");
+      return n;
+    }
+    var total = 1;
+    var root = { id: "p", kind: "prod", kids: [] };
+    m.groups.forEach(function (g, gi) {
+      total *= combos(g);
+      var gn = { id: "g" + gi, kind: "step", label: '<span class="k">Step ' + (gi + 1) + "</span>" + esc(g.title) +
+        " <small>" + (g.select === "many" ? (g.min ? "one or more" : "any, optional") : (g.optional ? "one, optional" : "choose one")) + " · " + g.options.length + " options</small>", kids: [] };
+      g.options.forEach(function (o, oi) {
+        var oid = gn.id + "o" + oi, badges = [];
+        if (o.markets) badges.push('<span class="b mk">' + (o.markets[0] === "NON_EU" ? "outside EU" : "EU only") + "</span>");
+        if (o.setsVariant) badges.push('<span class="b var">variant ' + esc(o.setsVariant) + "</span>");
+        (m.rules || []).forEach(function (r) {
+          var mine = r.a === o.id || r.b === o.id || r.if === o.id || (r.then || []).indexOf(o.id) >= 0;
+          if (mine) badges.push('<span class="b rule" title="' + esc(r.message || r.type) + '">' + ({ excludes: "✗", requires: "→", warn: "!", question: "?", note: "i" }[r.type] || "•") + " rule</span>");
+        });
+        var on = { id: oid, kind: "opt", label: (pic(o.image) ? '<img src="' + pic(o.image) + '" alt="">' : "") + "<span>" + esc(o.text) + " " + badges.join("") + "</span>", kids: [] };
+        o.items.forEach(function (it, ii) {
+          var f = findAsm(null, it.no), cls = it.no.slice(0, 2);
+          var itn = { id: oid + "i" + ii, kind: "item", label: '<span class="k">' + (cls === "40" ? "Sales item" : "Part") + '</span><span class="itemno c' + esc(cls) + '">' + esc(it.no) + "</span>" + (it.qty > 1 ? " × " + it.qty : ""), kids: [] };
+          if (f) itn.kids.push(asmNode(itn.id + "a", f));
+          on.kids.push(itn);
+        });
+        (o.spareParts || []).forEach(function (sp, si) {
+          var f = findAsm(sp.book, sp.drawing, sp.page);
+          if (f) on.kids.push(asmNode(oid + "d" + si, f));
+          else on.kids.push({ id: oid + "d" + si, kind: "miss", label: '<span class="k">Drawing</span><span class="itemno c10">' + esc(sp.drawing) + "</span> p. " + esc(sp.page || "?") + ' <small class="bad">not found in a loaded spare parts book</small>', kids: [] });
+        });
+        if (!(o.spareParts || []).length) on.kids.push({ id: oid + "x", kind: "miss", label: '<small class="bad">⚠ no spare parts drawing linked yet</small>', kids: [] });
+        gn.kids.push(on);
+      });
+      root.kids.push(gn);
+    });
+    /* the whole book: top assemblies (not inside another one); those no option uses are gaps */
+    Object.keys(asmBooks()).forEach(function (bk, bi) {
+      var A = asmBooks()[bk], inner = {};
+      Object.keys(A).forEach(function (k) { A[k].items.forEach(function (it) { if (A[it[2]]) inner[it[2]] = 1; }); });
+      var bn = { id: "b" + bi, kind: "book", label: '<span class="k">Spare parts book</span>' + esc(bookTitle(bk)) + " <small>" + Object.keys(A).length + " assemblies</small>", kids: [] };
+      Object.keys(A).filter(function (k) { return !inner[k]; }).sort(function (a, b) { return (A[a].p[0] || 0) - (A[b].p[0] || 0); }).forEach(function (k, ki) {
+        var n = asmNode(bn.id + "/" + ki, { book: bk, no: k, a: A[k] });
+        bn.kids.push(n);
+      });
+      root.kids.push(bn);
+    });
+    /* mark book assemblies that no option points to */
+    root.kids.filter(function (k) { return k.kind === "book"; }).forEach(function (bn) {
+      (function walk(n) {
+        if (n.kind === "asm") {
+          var no = (n.label.match(/c10">(\d+)</) || [])[1];
+          var linked = false; (function look(x) { if (x.kind === "asm" && x !== n && x.id.charAt(0) === "g" && x.label.indexOf(">" + no + "<") >= 0) linked = true; })(n);
+          n.linkedCheck = no;
+        }
+        n.kids.forEach(walk);
+      })(bn);
+    });
+    root.total = total;
+    return root;
+  }
+
+  function viewMap(id) {
+    var m = api.model(id);
+    if (!m) { app.innerHTML = '<div class="empty">Product not found. <a href="#/admin">Back</a></div>'; return; }
+    var key = "map:" + m.id; mapOpen[key] = mapOpen[key] || { p: 1 };
+    var open = mapOpen[key], tree = buildTree(m), q = (mapOpen[key + ":q"] || "").toLowerCase();
+    var c = entryOf(m) || {}, nOpt = 0; m.groups.forEach(function (g) { nOpt += g.options.length; });
+    tree.label = (pic(c.image || m.image) ? '<img src="' + pic(c.image || m.image) + '" alt="">' : "") + "<span><b>" + esc(m.name) + "</b><small>" + m.groups.length + " steps · " + nOpt + " options · up to " + tree.total.toLocaleString("en") + " configurations (before rules)</small></span>";
+
+    /* which option-linked assemblies exist (to mark gaps in the book branch) */
+    var linked = {};
+    (function walk(n) { if (n.id.charAt(0) === "g" && n.kind === "asm") { var no = (n.label.match(/c10">(\d+)</) || [])[1]; linked[no] = 1; } n.kids.forEach(walk); })(tree);
+
+    /* search: open the way to every hit */
+    var hits = {};
+    if (q) (function walk(n, path) {
+      var txt = n.label.replace(/<[^>]+>/g, " ").toLowerCase();
+      if (txt.indexOf(q) >= 0) { hits[n.id] = 1; path.forEach(function (p) { open[p] = 1; }); }
+      n.kids.forEach(function (k) { walk(k, path.concat(n.id)); });
+    })(tree, []);
+
+    function render(n, depth) {
+      var has = n.kids.length, isOpen = open[n.id];
+      var gap = n.kind === "asm" && n.id.charAt(0) === "b" && n.linkedCheck && !linked[n.linkedCheck];
+      var h = '<li><div class="mnode mk-' + n.kind + (hits[n.id] ? " hit" : "") + (gap ? " mk-gap" : "") + '">' + n.label +
+        (gap ? ' <span class="b gapb" title="No option of this product points to this assembly">not linked</span>' : "") +
+        (has ? '<button class="mtog" data-tog="' + esc(n.id) + '" title="' + (isOpen ? "Close" : "Open") + '">' + (isOpen ? "−" : "+") + "<small>" + n.kids.length + "</small></button>" : "") + "</div>";
+      if (has && isOpen) h += "<ul>" + n.kids.map(function (k) { return render(k, depth + 1); }).join("") + "</ul>";
+      return h + "</li>";
+    }
+    var h = '<div class="crumbs"><a href="#/admin">Administration</a> › <a href="#/admin/edit/' + esc(m.id) + '">' + esc(m.name) + "</a> › Structure map</div>";
+    h += '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><h1 style="margin-right:auto">Structure map – ' + esc(m.name) + "</h1>" +
+      '<a class="btn secondary" href="#/configure/' + esc(m.id) + '">Preview</a><a class="btn" href="#/admin/edit/' + esc(m.id) + '">Back to edit</a></div>';
+    h += '<div class="admbar mapbar"><span>Open:</span>' +
+      [["1", "Steps"], ["2", "Options"], ["3", "Items & drawings"], ["4", "Parts"], ["9", "Everything"]].map(function (x) { return '<button class="btn sm secondary" data-lvl="' + x[0] + '">' + x[1] + "</button>"; }).join("") +
+      '<button class="btn sm secondary" data-lvl="0">Close all</button>' +
+      '<input id="mapQ" placeholder="Find part number or text…" value="' + esc(mapOpen[key + ":q"] || "") + '" style="margin-left:auto;width:240px">' +
+      '<span class="zoom"><button class="ib" data-z="-1">−</button><button class="ib" data-z="1">+</button></span></div>';
+    h += '<div class="mlegend"><span class="mnode mk-prod">Product</span><span class="mnode mk-step">Step</span><span class="mnode mk-opt">Option</span><span class="mnode mk-item">Item number</span><span class="mnode mk-asm">Assembly / drawing</span><span class="mnode mk-part">Part</span><span class="mnode mk-miss">Missing link</span></div>';
+    h += '<div class="mapwrap" id="mapwrap"><ul class="mmap" style="zoom:' + (mapOpen.zoom || 1) + '">' + render(tree, 0) + "</ul></div>";
+    h += '<p class="lead">Click <b>+</b> to see how a branch divides. The upper part is what the customer chooses (configuration); under each option you see its item numbers and the drawings and parts in the spare parts book. ' +
+      'The branch <b>Spare parts book</b> shows the whole machine as assemblies → sub-assemblies → parts; assemblies marked <span class="b gapb">not linked</span> are not yet connected to any option.</p>';
+    app.innerHTML = h;
+
+    var wrap = document.getElementById("mapwrap");
+    if (mapOpen.scroll) { wrap.scrollLeft = mapOpen.scroll[0]; wrap.scrollTop = mapOpen.scroll[1]; }
+    function again() { mapOpen.scroll = [wrap.scrollLeft, wrap.scrollTop]; var y = window.scrollY; viewMap(id); window.scrollTo(0, y); }
+    app.querySelectorAll("[data-tog]").forEach(function (b) { b.onclick = function () { var t = b.getAttribute("data-tog"); open[t] = !open[t]; again(); }; });
+    app.querySelectorAll("[data-lvl]").forEach(function (b) {
+      b.onclick = function () {
+        var lvl = +b.getAttribute("data-lvl"); Object.keys(open).forEach(function (k) { delete open[k]; });
+        (function walk(n, d) { if (d < lvl) { open[n.id] = 1; n.kids.forEach(function (k) { walk(k, d + 1); }); } })(tree, 0);
+        if (!lvl) open.p = 1;
+        again();
+      };
+    });
+    app.querySelectorAll("[data-z]").forEach(function (b) { b.onclick = function () { mapOpen.zoom = Math.max(0.5, Math.min(1.4, (mapOpen.zoom || 1) + 0.15 * +b.getAttribute("data-z"))); again(); }; });
+    var qi = document.getElementById("mapQ"), qt;
+    qi.oninput = function () { clearTimeout(qt); qt = setTimeout(function () { mapOpen[key + ":q"] = qi.value.trim(); again(); var e = document.getElementById("mapQ"); e.focus(); e.setSelectionRange(e.value.length, e.value.length); }, 350); };
+  }
+
   return {
     view: function (sub, id) {
       if (sub === "edit") viewEditor(id);
+      else if (sub === "map") viewMap(id);
       else if (sub === "backup") viewBackup();
       else viewProducts();
     }
