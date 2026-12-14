@@ -15,6 +15,18 @@
   "use strict";
   var KEY = "configurator-db-v1";
   var LEGACY_IMPORT = "configurator-imported-v1";
+  var PUB_IMAGES = {};   /* pictures of the published data: not copied into this browser */
+
+  /* keys of all pictures the products point to */
+  function usedImages(db) {
+    var u = {};
+    (db.catalog || []).forEach(function (c) { if (c.image) u[c.image] = 1; });
+    (db.models || []).forEach(function (m) {
+      if (m.image) u[m.image] = 1;
+      m.groups.forEach(function (g) { if (g.image) u[g.image] = 1; g.options.forEach(function (o) { if (o.image) u[o.image] = 1; }); });
+    });
+    return u;
+  }
 
   function clone(x) { return JSON.parse(JSON.stringify(x)); }
   function norm(s) { return String(s).toLowerCase().replace(/[^a-z0-9æøå]/g, ""); }
@@ -32,6 +44,7 @@
 
   function seed(published) {
     var db = clone({ pricelist: published.pricelist, catalog: published.catalog, models: published.models });
+    db.images = Object.assign({}, published.images || {});
     db.catalog.forEach(function (c) { if (c.published === undefined) c.published = true; });
     db.base = hash(JSON.stringify(published));
     db.dirty = false;
@@ -48,7 +61,9 @@
     /* Returns { db, outdated } — outdated: published data changed since the local copy was made. */
     load: function (published) {
       var db = null;
+      PUB_IMAGES = published.images || {};
       try { db = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
+      if (db) db.images = Object.assign({}, PUB_IMAGES, db.images || {});
       var base = hash(JSON.stringify(published));
       if (!db || !db.models) return { db: seed(published), outdated: false };
       if (db.base !== base && !db.dirty) return { db: seed(published), outdated: false };
@@ -57,7 +72,11 @@
     save: function (db) {
       db.dirty = true;
       db.updatedAt = new Date().toISOString();
-      localStorage.setItem(KEY, JSON.stringify(db));
+      var keep = {}, used = usedImages(db);
+      Object.keys(db.images || {}).forEach(function (k) { if (used[k] && db.images[k] !== PUB_IMAGES[k]) keep[k] = db.images[k]; });
+      var copy = Object.assign({}, db, { images: keep });
+      try { localStorage.setItem(KEY, JSON.stringify(copy)); }
+      catch (e) { throw new Error("This browser has no room for more pictures. Use smaller pictures or remove some. (" + e.name + ")"); }
     },
     reset: function (published) {
       localStorage.removeItem(KEY);
@@ -65,9 +84,12 @@
     },
     /* the data as it would be published (for the online build) */
     exportData: function (db) {
-      return { pricelist: db.pricelist, catalog: db.catalog, models: db.models };
+      var used = usedImages(db), images = {};
+      Object.keys(used).forEach(function (k) { if (db.images && db.images[k]) images[k] = db.images[k]; });
+      return { pricelist: db.pricelist, catalog: db.catalog, models: db.models, images: images };
     },
     upsertModel: upsertModel,
+    usedImages: usedImages,
     norm: norm,
     where: "this browser"
   };

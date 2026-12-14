@@ -9,11 +9,40 @@ window.ConfigAdmin = function (api) {
   "use strict";
   var esc = api.esc, app = api.app;
 
+  var PAIR = { excludes: 1, warn: 1, question: 1 };
+  var RULE_TYPES = [["excludes", "✗ not together"], ["requires", "→ needs"], ["warn", "! warning"], ["question", "? ask engineering"], ["note", "i note"]];
   function uid(prefix) { return prefix + "-" + Math.random().toString(36).slice(2, 7); }
   function slug(s) { return window.PriceListImporter.slug(s); }
   function db() { return api.db(); }
   function entryOf(m) { return db().catalog.filter(function (c) { return c.model === m.id; })[0]; }
-  function changed(msg) { api.saveDb(); flash(msg || "Saved"); }
+  function changed(msg) {
+    try { api.saveDb(); flash(msg || "Saved"); }
+    catch (e) { alert(e.message); }
+  }
+  /* ---------- pictures ---------- */
+  function pic(key) { var im = db().images || {}; return key && im[key] || ""; }
+  function thumb(key, attr, title) {
+    return '<button class="pic" ' + attr + ' title="' + esc(title) + '">' + (pic(key) ? '<img src="' + pic(key) + '" alt="">' : "<span>+ 📷</span>") + "</button>";
+  }
+  /* choose a picture file, make it max 900 px JPEG, keep it in the database; cb(key) */
+  function pickImage(cb) {
+    var inp = document.createElement("input"); inp.type = "file"; inp.accept = "image/*";
+    inp.onchange = function () {
+      var f = inp.files[0]; if (!f) return;
+      var url = URL.createObjectURL(f), im = new Image();
+      im.onload = function () {
+        var s = Math.min(1, 900 / Math.max(im.width, im.height)), cv = document.createElement("canvas");
+        cv.width = Math.round(im.width * s); cv.height = Math.round(im.height * s);
+        var cx = cv.getContext("2d"); cx.fillStyle = "#fff"; cx.fillRect(0, 0, cv.width, cv.height); cx.drawImage(im, 0, 0, cv.width, cv.height);
+        URL.revokeObjectURL(url);
+        var key = uid("img"); db().images = db().images || {}; db().images[key] = cv.toDataURL("image/jpeg", 0.82);
+        cb(key);
+      };
+      im.onerror = function () { alert("This file is not a picture the browser can read."); };
+      im.src = url;
+    };
+    inp.click();
+  }
   function flash(msg) {
     var el = document.getElementById("saved");
     if (!el) return;
@@ -48,11 +77,12 @@ window.ConfigAdmin = function (api) {
     var h = "<h1>Administration</h1>" + tabs("products");
     if (api.outdated()) h += '<div class="notes">A newer published version of the products exists. Your changes in this browser are kept. Go to <a href="#/admin/backup">Backup &amp; publish</a> to choose.</div>';
     h += '<div class="admbar"><input id="npName" placeholder="New product name, e.g. K85 / K105"><input id="npSeries" placeholder="Series, e.g. K" style="width:120px"><button class="btn" id="npAdd">+ New product</button></div>';
-    h += '<table class="adm"><thead><tr><th style="width:70px">Order</th><th>Series</th><th>Product</th><th>Configuration</th><th>Status</th><th></th></tr></thead><tbody>';
+    h += '<table class="adm"><thead><tr><th style="width:70px">Order</th><th style="width:84px">Picture</th><th>Series</th><th>Product</th><th>Configuration</th><th>Status</th><th></th></tr></thead><tbody>';
     d.catalog.forEach(function (c, i) {
       var m = c.model && api.model(c.model);
       var nO = 0; if (m) m.groups.forEach(function (g) { nO += g.options.length; });
       h += "<tr><td><button class=\"ib\" data-up=\"" + i + "\" title=\"Move up\">↑</button><button class=\"ib\" data-down=\"" + i + "\" title=\"Move down\">↓</button></td>" +
+        "<td>" + thumb(c.image, 'data-cpic="' + i + '"', "Change picture") + "</td>" +
         "<td>" + esc(c.series) + "</td><td><b>" + esc(c.name) + "</b></td>" +
         "<td>" + (m ? m.groups.length + " steps · " + nO + " options" : '<span class="tag">none yet</span>') + "</td>" +
         "<td>" + (!m ? '<span class="tag">Waiting for price list</span>' : c.published === false ? '<span class="tag draft">Draft</span>' : '<span class="tag pub">Published</span>') + "</td>" +
@@ -70,6 +100,7 @@ window.ConfigAdmin = function (api) {
     function on(sel, fn) { app.querySelectorAll("[" + sel + "]").forEach(function (b) { b.onclick = function () { fn(+b.getAttribute(sel)); }; }); }
     on("data-up", function (i) { if (move(d.catalog, i, -1)) { changed("Order saved"); viewProducts(); } });
     on("data-down", function (i) { if (move(d.catalog, i, 1)) { changed("Order saved"); viewProducts(); } });
+    on("data-cpic", function (i) { pickImage(function (k) { d.catalog[i].image = k; changed("Picture saved"); viewProducts(); }); });
     on("data-pub", function (i) { var c = d.catalog[i]; c.published = c.published === false; changed(c.published ? "Published" : "Set to draft"); viewProducts(); });
     on("data-del", function (i) {
       var c = d.catalog[i];
@@ -118,7 +149,10 @@ window.ConfigAdmin = function (api) {
       '<label>Name<input data-p="name" value="' + esc(m.name) + '"></label>' +
       '<label>Series<input data-p="series" value="' + esc(c.series || m.series || "") + '"></label>' +
       '<label>Status<select data-p="published"><option value="0"' + (c.published === false ? " selected" : "") + '>Draft (only staff)</option><option value="1"' + (c.published === false ? "" : " selected") + ">Published</option></select></label>" +
-      '<label class="full">Key facts (one per line, shown under the name)<textarea rows="3" data-p="specs">' + esc((m.specs || []).join("\n")) + "</textarea></label></div></section>";
+      '<label class="full">Key facts (one per line, shown under the name)<textarea rows="3" data-p="specs">' + esc((m.specs || []).join("\n")) + "</textarea></label>" +
+      '<div class="full picrow">' + thumb(c.image || m.image, "data-ppic", "Change product picture") +
+      "<div><b>Product picture</b><br><small>Shown on the product card and as the big picture while configuring. Steps show the picture of the chosen option when it has one.</small>" +
+      ((c.image || m.image) ? '<br><button class="btn sm secondary" data-prm>Remove picture</button>' : "") + "</div></div></div></section>";
 
     /* steps */
     m.groups.forEach(function (g, gi) {
@@ -130,10 +164,11 @@ window.ConfigAdmin = function (api) {
           return '<option value="' + t[0] + '"' + (t[0] === type ? " selected" : "") + ">" + t[1] + "</option>";
         }).join("") + "</select>" +
         '<span><button class="ib" data-gup="' + gi + '" title="Move step up">↑</button><button class="ib" data-gdown="' + gi + '" title="Move step down">↓</button><button class="ib bad" data-gdel="' + gi + '" title="Delete step">🗑</button></span></div>';
-      h += '<table class="adm opts"><thead><tr><th>Option text (customer)</th><th>Price list text</th><th>Item numbers <small>(401000207 + 2 x 1010033495)</small></th><th>Market</th><th>Note</th><th>Spare parts <small>(drawing p.page)</small></th>' + (SP ? "<th>Price</th>" : "") + "<th></th></tr></thead><tbody>";
+      h += '<table class="adm opts"><thead><tr><th style="width:70px">Picture</th><th>Option text (customer)</th><th>Price list text</th><th>Item numbers <small>(401000207 + 2 x 1010033495)</small></th><th>Market</th><th>Note</th><th>Spare parts <small>(drawing p.page)</small></th>' + (SP ? "<th>Price</th>" : "") + "<th></th></tr></thead><tbody>";
       g.options.forEach(function (o, oi) {
         var a = 'data-g="' + gi + '" data-o="' + oi + '"';
-        h += "<tr><td><input " + a + ' data-f="text" value="' + esc(o.text) + '"></td>' +
+        h += "<tr><td>" + thumb(o.image, 'data-opic="' + gi + "," + oi + '"', o.image ? "Change picture (right-click to remove)" : "Add picture") + "</td>" +
+          "<td><input " + a + ' data-f="text" value="' + esc(o.text) + '"></td>' +
           "<td><input " + a + ' data-f="textDa" value="' + esc(o.textDa || "") + '"></td>' +
           "<td><input " + a + ' data-f="items" value="' + esc(itemsToText(o.items)) + '" class="mono"></td>' +
           "<td><select " + a + ' data-f="market"><option value="">All</option><option value="NON_EU"' + (o.markets && o.markets.join() === "NON_EU" ? " selected" : "") + '>Outside EU only</option><option value="EU"' + (o.markets && o.markets.join() === "EU" ? " selected" : "") + ">EU only</option></select></td>" +
@@ -154,11 +189,11 @@ window.ConfigAdmin = function (api) {
         return '<option value="' + esc(o.id) + '"' + (r.v === o.id ? " selected" : "") + ">" + esc(o.label.length > 70 ? o.label.slice(0, 67) + "…" : o.label) + "</option>";
       }).join("") + "</select>";
     }
-    h += '<section class="group"><div class="gh"><h2>Rules</h2><div class="hint">requires: A needs one of B · excludes: A and B not together · note: message when A is chosen</div></div>';
+    h += '<section class="group"><div class="gh"><h2>Rules</h2><div class="hint">✗ A and B not together · → A needs B · ! warning when A and B are chosen · ? open question for engineering · i note when A is chosen.</div></div>';
     h += '<table class="adm"><thead><tr><th>Type</th><th>When this option is chosen (A)</th><th>Other option (B)</th><th>Message to the customer</th><th></th></tr></thead><tbody>';
     (m.rules || []).forEach(function (r, ri) {
-      var a = r.type === "excludes" ? r.a : r.if, b = r.type === "excludes" ? r.b : (r.then || [])[0];
-      h += '<tr><td><select data-r="' + ri + '" data-f="type">' + ["requires", "excludes", "note"].map(function (t) { return "<option" + (t === r.type ? " selected" : "") + ">" + t + "</option>"; }).join("") + "</select></td>" +
+      var a = PAIR[r.type] ? r.a : r.if, b = PAIR[r.type] ? r.b : (r.then || [])[0];
+      h += '<tr><td><select data-r="' + ri + '" data-f="type">' + RULE_TYPES.map(function (t) { return "<option value=\"" + t[0] + "\"" + (t[0] === r.type ? " selected" : "") + ">" + t[1] + "</option>"; }).join("") + "</select></td>" +
         "<td>" + optSelect({ i: ri, v: a }, "a") + "</td><td>" + (r.type === "note" ? '<span class="tag">—</span>' : optSelect({ i: ri, v: b }, "b")) + "</td>" +
         '<td><input data-r="' + ri + '" data-f="message" value="' + esc(r.message || "") + '"></td><td><button class="ib bad" data-rdel="' + ri + '">🗑</button></td></tr>';
     });
@@ -206,6 +241,18 @@ window.ConfigAdmin = function (api) {
       if (!confirm("Delete the step “" + g.title + "” with its " + g.options.length + " option(s)?")) return;
       m.groups.splice(gi, 1); changed("Step deleted"); rerender();
     });
+    on("data-opic", function (gi, oi) { pickImage(function (k) { m.groups[gi].options[oi].image = k; changed("Picture saved"); rerender(); }); });
+    app.querySelectorAll("[data-opic]").forEach(function (b) {
+      b.oncontextmenu = function (e) {
+        var p = b.getAttribute("data-opic").split(",").map(Number), o = m.groups[p[0]].options[p[1]];
+        if (!o.image) return; e.preventDefault();
+        if (confirm("Remove the picture of “" + o.text + "”?")) { delete o.image; changed("Picture removed"); rerender(); }
+      };
+    });
+    var pp = app.querySelector("[data-ppic]");
+    if (pp) pp.onclick = function () { pickImage(function (k) { if (entryOf(m)) c.image = k; else m.image = k; changed("Picture saved"); rerender(); }); };
+    var pr = app.querySelector("[data-prm]");
+    if (pr) pr.onclick = function () { if (c) delete c.image; delete m.image; changed("Picture removed"); rerender(); };
     on("data-oup", function (gi, oi) { if (move(m.groups[gi].options, oi, -1)) { changed(); rerender(); } });
     on("data-odown", function (gi, oi) { if (move(m.groups[gi].options, oi, 1)) { changed(); rerender(); } });
     on("data-odel", function (gi, oi) {
@@ -233,14 +280,15 @@ window.ConfigAdmin = function (api) {
     app.querySelectorAll("[data-r]").forEach(function (el) {
       el.onchange = function () {
         var r = m.rules[+el.getAttribute("data-r")], f = el.getAttribute("data-f"), v = el.value;
-        var a = r.type === "excludes" ? r.a : r.if, b = r.type === "excludes" ? r.b : (r.then || [])[0];
+        var oldThen = (r.then || []).slice();
+        var a = PAIR[r.type] ? r.a : r.if, b = PAIR[r.type] ? r.b : (r.then || [])[0];
         if (f === "type") { r.type = v; }
         else if (f === "a") a = v;
         else if (f === "b") b = v;
         else if (f === "message") r.message = v;
         delete r.if; delete r.then; delete r.a; delete r.b;
-        if (r.type === "excludes") { r.a = a; r.b = b; }
-        else if (r.type === "requires") { r.if = a; r.then = b ? [b] : []; }
+        if (PAIR[r.type]) { r.a = a; r.b = b; }
+        else if (r.type === "requires") { var rest = oldThen.slice(1); r.if = a; r.then = (b ? [b] : []).concat(rest); }
         else r.if = a;
         changed("Rule saved"); if (f === "type") rerender();
       };

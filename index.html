@@ -171,6 +171,68 @@
 
   .empty { text-align: center; color: var(--muted); padding: 60px 0; }
 
+  .pic { width: 64px; height: 48px; padding: 0; border: 1px dashed #c3c7cf; background: #fff; border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; overflow: hidden; color: var(--muted); font-size: 11.5px; font-family: inherit; }
+  .pic img { max-width: 100%; max-height: 100%; object-fit: contain; }
+  .pic:hover { border-color: var(--accent); }
+  .picrow { display: flex; gap: 14px; align-items: center; }
+  .picrow .pic { width: 140px; height: 100px; flex: none; }
+  /* ---------- configure wizard ---------- */
+  .wiz { margin: -8px 0 0; padding-bottom: 80px; }
+  .wtabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+  .wtab { border: 1px solid var(--line); background: #fff; color: var(--ink); border-radius: 6px; padding: 7px 11px; font: 600 13px/1.2 inherit; font-family: inherit; cursor: pointer; display: inline-flex; gap: 6px; align-items: center; }
+  .wtab .n { font-size: 11.5px; color: var(--muted); }
+  .wtab:hover { border-color: #b9bec8; }
+  .wtab.done { background: #8a8f99; border-color: #8a8f99; color: #fff; }
+  .wtab.done .n { color: #fff; }
+  .wtab.cur { background: var(--ink); border-color: var(--ink); color: #fff; }
+  .wtab.cur .n { color: #fff; }
+  .wtab.sum { margin-left: auto; }
+  .wbody { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(340px, 1fr); background: #fff; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; min-height: 560px; }
+  .wleft { padding: 16px 22px 22px; position: relative; }
+  .wcrumb { font-size: 13px; color: var(--muted); }
+  .wcrumb a { color: var(--muted); }
+  .hero { display: flex; align-items: center; justify-content: center; height: 440px; margin: 10px 0 14px; position: sticky; top: 80px; }
+  .hero img { max-width: 100%; max-height: 100%; object-fit: contain; transition: opacity .15s; }
+  .hero .noimg { color: #c3c7cf; font-size: 42px; font-weight: 700; }
+  .wright { background: #f7f8fa; border-left: 1px solid var(--line); padding: 16px 22px 22px; }
+  .wcount { text-align: right; font-size: 12.5px; color: var(--muted); }
+  .wright h2 { margin: 4px 0 2px; font-size: 20px; }
+  .wright .sub { font-size: 13px; color: var(--muted); }
+  .wright .hint { font-size: 13px; color: var(--muted); margin: 6px 0 10px; transition: color .2s; }
+  .wright .hint.flash { color: var(--accent); font-weight: 700; }
+  .wopts { border-top: 1px solid var(--line); }
+  .wopt { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 12px; align-items: start; padding: 14px 4px; border-bottom: 1px solid var(--line); cursor: pointer; }
+  .wopt:hover { background: #fff; }
+  .wopt.sel { background: #fff; box-shadow: inset 3px 0 0 var(--accent); }
+  .wopt.off { cursor: not-allowed; opacity: .45; }
+  .wopt input { margin-top: 3px; width: 17px; height: 17px; accent-color: var(--ink); }
+  .wopt .t { display: block; font-size: 14.5px; }
+  .wopt small { display: block; color: var(--muted); font-size: 12.5px; }
+  .wopt small.note { color: var(--warn); }
+  .wopt .why { display: block; color: var(--warn); font-size: 12.5px; }
+  .wopt .lbl { display: block; margin-top: 6px; font-size: 10.5px; letter-spacing: .04em; text-transform: uppercase; color: #9aa0aa; }
+  .wopt .thumb { width: 92px; height: 70px; display: flex; align-items: center; justify-content: center; background: #fff; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+  .wopt .thumb img { max-width: 100%; max-height: 100%; object-fit: contain; }
+  .wsum { list-style: none; padding: 0; margin: 12px 0; border-top: 1px solid var(--line); }
+  .wsum li { padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .wsum .link { background: none; border: 0; padding: 0; font: 600 12px/1.4 inherit; font-family: inherit; text-transform: uppercase; letter-spacing: .03em; color: var(--muted); cursor: pointer; }
+  .wsum .link:hover { color: var(--accent); }
+  .wsum li.missing .link, .wsum li.missing .pick { color: var(--accent); }
+  .wsum .pick { display: flex; gap: 10px; align-items: center; font-size: 14px; margin-top: 4px; }
+  .wsum .pick img { width: 54px; height: 40px; object-fit: contain; background: #fff; border: 1px solid var(--line); border-radius: 4px; }
+  .wsum .pick b { margin-left: auto; white-space: nowrap; }
+  .wsum .pick.muted { color: var(--muted); }
+  .wright .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+  .wbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; background: #15181e; color: #fff; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px max(16px, calc(50vw - 560px)); }
+  .wmid { font-size: 14px; color: #c9ccd3; } .wmid b { color: #fff; }
+  .wbtn { border-radius: 4px; padding: 9px 22px; font: 700 13px/1 inherit; font-family: inherit; text-transform: uppercase; letter-spacing: .04em; cursor: pointer; text-decoration: none; }
+  .wbtn.back { background: transparent; color: #fff; border: 1px solid #fff; }
+  .wbtn.back:disabled { opacity: .3; cursor: default; }
+  .wbtn.next { background: var(--accent); color: #fff; border: 1px solid var(--accent); }
+  .wbtn.next.soft, .wbtn.next.dis { opacity: .55; }
+  .pcard .pimg { height: 130px; display: flex; align-items: center; justify-content: center; margin: -4px -4px 10px; background: #fff; border-radius: 8px; overflow: hidden; }
+  .pcard .pimg img { max-width: 100%; max-height: 100%; object-fit: contain; }
+  @media (max-width: 900px) { .wbody { grid-template-columns: 1fr; } .wright { border-left: 0; border-top: 1px solid var(--line); } .hero { height: 240px; position: static; } .wtab.sum { margin-left: 0; } }
   @media (max-width: 900px) { .cfg { grid-template-columns: 1fr; } .summary { position: static; } header.top { flex-wrap: wrap; } }
   @media print {
     header.top, .toolbar, .noprint { display: none !important; }
@@ -202,9 +264,9 @@
   </div>
 </div>
 
-<script src="importer.js?v=mxmtlgs0"></script>
-<script src="store.js?v=mxmtlgs0"></script>
-<script src="admin.js?v=mxmtlgs0"></script>
+<script src="importer.js?v=mxnpuego"></script>
+<script src="store.js?v=mxnpuego"></script>
+<script src="admin.js?v=mxnpuego"></script>
 <script>
 window.startApp = function () {
   "use strict";
@@ -212,10 +274,14 @@ window.startApp = function () {
   var app = document.getElementById("app");
   var STORE = "configurator-state-v1";
   /* ---------- product database (store.js) ---------- */
-  var PUBLISHED = JSON.parse(JSON.stringify({ pricelist: D.pricelist, catalog: D.catalog, models: D.models }));
+  var PUBLISHED = JSON.parse(JSON.stringify({ pricelist: D.pricelist, catalog: D.catalog, models: D.models, images: D.images || {} }));
   var norm = ConfigStore.norm;
   var loaded = ConfigStore.load(PUBLISHED), db = loaded.db, dbOutdated = loaded.outdated;
-  function useDb() { D.pricelist = db.pricelist; D.catalog = db.catalog; D.models = db.models; }
+  function useDb() { D.pricelist = db.pricelist; D.catalog = db.catalog; D.models = db.models; D.images = db.images || (db.images = {}); }
+  /* pictures: products and options point to a picture by key */
+  function img(key) { return key && D.images && D.images[key] || ""; }
+  function catEntry(m) { return D.catalog.filter(function (c) { return c.model === m.id; })[0] || {}; }
+  function productImg(m) { return img(m.image) || img(catEntry(m).image); }
   function saveDb() { ConfigStore.save(db); useDb(); }
   function resetDb() { db = ConfigStore.reset(PUBLISHED); dbOutdated = false; useDb(); }
   useDb();
@@ -260,8 +326,8 @@ window.startApp = function () {
     var ids = chosenIds(m), why = "";
     (m.rules || []).forEach(function (r) {
       if (r.type !== "excludes") return;
-      if (r.a === o.id && ids.indexOf(r.b) >= 0) why = r.message || "Not possible with " + r.b;
-      if (r.b === o.id && ids.indexOf(r.a) >= 0) why = r.message || "Not possible with " + r.a;
+      var other = r.a === o.id ? r.b : r.b === o.id ? r.a : null;
+      if (other && ids.indexOf(other) >= 0) { var oo = findOpt(m, other); why = r.message || "Not possible with " + (oo ? oo.text : other); }
     });
     return why;
   }
@@ -303,6 +369,8 @@ window.startApp = function () {
     });
     (m.rules || []).forEach(function (r) {
       if (r.type === "note" && ids.indexOf(r.if) >= 0) notes.push(r.message);
+      /* warning for a pair: both chosen */
+      if (r.type === "warn" && ids.indexOf(r.a) >= 0 && ids.indexOf(r.b) >= 0) notes.push(r.message || "Check this combination");
       if (r.type === "requires" && ids.indexOf(r.if) >= 0) {
         var ok = r.then.some(function (t) { return ids.indexOf(t) >= 0; });
         if (!ok) { notes.push(r.message || "Missing a required option"); missing.push({ title: r.message || "Required option" }); }
@@ -341,10 +409,11 @@ window.startApp = function () {
     h += '<div class="grid">' + list.map(function (c) {
       var m = c.model && model(c.model);
       if (!m) {
-        return '<div class="pcard pending"><div class="series">' + esc(c.series) + '-series</div><h3>' + esc(c.name) + '</h3><div class="grow"></div><span class="tag">Waiting for price list</span></div>';
+        return '<div class="pcard pending">' + (img(c.image) ? '<div class="pimg"><img src="' + img(c.image) + '" alt=""></div>' : "") + '<div class="series">' + esc(c.series) + '-series</div><h3>' + esc(c.name) + '</h3><div class="grow"></div><span class="tag">Waiting for price list</span></div>';
       }
       var done = chosenIds(m).some(function (oid) { return findOpt(m, oid); });
-      return '<div class="pcard"><div class="series">' + esc(c.series) + '-series</div><h3>' + esc(m.name) + "</h3>" +
+      var pic = img(c.image) || productImg(m);
+      return '<div class="pcard">' + (pic ? '<div class="pimg"><img src="' + pic + '" alt=""></div>' : "") + '<div class="series">' + esc(c.series) + '-series</div><h3>' + esc(m.name) + "</h3>" +
         (SP() ? '<div class="from">From <b>' + money(fromPrice(m)) + "</b></div>" : "") +
         '<div class="from">' + esc(m.specs.slice(0, 2).join(" · ")) + '</div><div class="grow"></div>' +
         '<a class="btn" href="#/configure/' + esc(m.id) + '">' + (done ? "Continue configuration" : "Configure") + "</a></div>";
@@ -355,93 +424,137 @@ window.startApp = function () {
     });
   }
 
+  /* ---------- configure: one step at a time, big picture on the left ---------- */
+  function stepOf(m) { state.steps = state.steps || {}; var i = state.steps[m.id] || 0; return Math.max(0, Math.min(i, m.groups.length)); }
+  function goStep(m, i) { state.steps = state.steps || {}; state.steps[m.id] = i; save(); viewConfigure(m.id); window.scrollTo(0, 0); }
+
+  function heroFor(m, g) {
+    if (g) {
+      var chosen = g.options.filter(function (o) { return isSel(m, g, o) && o.image; })[0];
+      if (chosen) return img(chosen.image);
+      if (g.image) return img(g.image);
+    }
+    return productImg(m);
+  }
+
   function viewConfigure(id) {
     var m = model(id);
     if (m && !sales() && D.catalog.some(function (c) { return c.model === m.id && c.published === false; })) m = null;
     if (!m) { app.innerHTML = '<div class="empty">Product not found. <a href="#/">Back to products</a></div>'; return; }
     prune(m); save();
-    var ev = evaluate(m), v = variant(m);
-    var h = '<div class="crumbs"><a href="#/">Products</a> › ' + esc(m.name) + "</div>";
-    h += '<div class="cfg"><div>';
-    h += "<h1>" + esc(m.name) + (v ? ' <span class="tag">' + esc(v) + "</span>" : "") + "</h1>";
-    h += '<div class="specs">' + m.specs.map(function (s) { return "<span>" + esc(s) + "</span>"; }).join("") + "</div>";
+    var ev = evaluate(m), v = variant(m), n = m.groups.length, si = stepOf(m), onSum = si === n, g = onSum ? null : m.groups[si];
+    var doneN = m.groups.filter(function (x) { return groupDone(m, x); }).length;
 
-    m.groups.forEach(function (g, gi) {
+    /* step tabs */
+    var h = '<div class="wiz"><nav class="wtabs">' + m.groups.map(function (x, i) {
+      var cls = i === si ? "cur" : groupDone(m, x) ? "done" : "";
+      return '<button class="wtab ' + cls + '" data-step="' + i + '"><span class="n">' + (groupDone(m, x) && i !== si ? "✓" : i + 1) + "</span>" + esc(shortTab(x.title)) + "</button>";
+    }).join("") + '<button class="wtab sum' + (onSum ? " cur" : "") + '" data-step="' + n + '">Summary</button></nav>';
+
+    /* picture */
+    var hero = heroFor(m, g);
+    h += '<div class="wbody"><div class="wleft"><div class="wcrumb"><a href="#/">← back to products</a> / selected model: <b>' + esc(m.name) + "</b>" + (v ? ' <span class="tag">' + esc(v) + "</span>" : "") + "</div>";
+    h += '<div class="hero">' + (hero ? '<img id="hero" src="' + hero + '" alt="">' : '<div class="noimg">' + esc(m.name) + "</div>") + "</div>";
+    h += '<div class="specs">' + m.specs.map(function (s) { return "<span>" + esc(s) + "</span>"; }).join("") + "</div></div>";
+
+    /* right panel */
+    h += '<div class="wright"><div class="wcount">' + (onSum ? doneN + " of " + n + " steps chosen" : "step " + (si + 1) + " / " + n) + "</div>";
+    if (!onSum) {
       var many = g.select === "many";
-      h += '<section class="group' + (groupDone(m, g) ? " done" : "") + '"><div class="gh"><div class="step">' + (gi + 1) + "</div><div><h2>" + esc(g.title) + "</h2>" +
-        (sales() && g.titleDa ? '<div class="sub">' + esc(g.titleDa) + (g.sub ? " · " + esc(g.sub) : "") + "</div>" : "") + '</div><div class="hint">' +
-        (many ? (g.min ? "Choose one or more" : "Optional – choose any") : (g.optional ? "Optional – click again to remove" : "Choose one")) + "</div></div>";
-      g.options.forEach(function (o) {
-        var why = blocked(m, o), on = isSel(m, g, o);
-        h += '<label class="opt' + (on ? " sel" : "") + (why ? " off" : "") + '">' +
+      h += "<h2>" + esc(g.title) + "</h2>" + (sales() && g.titleDa ? '<div class="sub">' + esc(g.titleDa) + (g.sub ? " · " + esc(g.sub) : "") + "</div>" : "");
+      h += '<div class="hint">' + (many ? (g.min ? "Choose one or more" : "Optional – choose any") : (g.optional ? "Optional – click again to remove" : "Choose one")) + "</div>";
+      h += '<div class="wopts">' + g.options.map(function (o) {
+        var why = blocked(m, o), on = isSel(m, g, o), pic = img(o.image);
+        return '<label class="wopt' + (on ? " sel" : "") + (why ? " off" : "") + '"' + (pic ? ' data-img="' + esc(o.image) + '"' : "") + ">" +
           '<input type="' + (many ? "checkbox" : "radio") + '" name="' + esc(g.id) + '" data-g="' + esc(g.id) + '" data-o="' + esc(o.id) + '"' + (on ? " checked" : "") + (why ? " disabled" : "") + ">" +
-          '<span class="txt">' + esc(o.text) + (sales() && o.check ? '<span class="check">check price</span>' : "") +
+          '<span class="txt"><span class="t">' + esc(o.text) + "</span>" +
           (sales() && o.textDa ? "<small>" + esc(o.textDa) + "</small>" : "") +
-          (o.note && !why ? "<small>" + esc(o.note) + "</small>" : "") +
-          (why ? '<div class="why">' + esc(why) + "</div>" : "") + itemsHtml(o) + "</span>" +
-          '<span class="price">' + (SP() ? money(o.price) : "") + "</span></label>";
-      });
+          (o.note && !why ? '<small class="note">' + esc(o.note) + "</small>" : "") +
+          (why ? '<span class="why">' + esc(why) + "</span>" : "") +
+          (itemsHtml(o) ? '<span class="lbl">Item no.</span>' + itemsHtml(o) : "") +
+          (SP() ? '<span class="lbl">Price</span><b>' + money(o.price) + "</b>" : "") + "</span>" +
+          (pic ? '<span class="thumb"><img src="' + pic + '" alt=""></span>' : "") + "</label>";
+      }).join("") + "</div>";
       if (g.footnote) h += '<div class="footnote">' + esc(g.footnote) + "</div>";
-      h += "</section>";
-    });
-    h += "</div>";
-
-    /* summary */
-    var doneN = m.groups.filter(function (g) { return groupDone(m, g); }).length;
-    h += '<aside class="summary"><h2>Your ' + esc(m.name) + "</h2>";
-    h += '<div class="variant">' + (v ? "Variant " + esc(v) + " · " : "") + doneN + " of " + m.groups.length + " steps chosen</div>";
-    h += '<div class="progress"><div style="width:' + Math.round(doneN / m.groups.length * 100) + '%"></div></div>';
-    h += '<ul class="lines">' + ev.lines.map(function (l) {
-      return "<li><span>" + esc(l.g.title) + ": " + esc(shortText(l.o.text)) + "</span><span>" + (SP() ? money(l.o.price) : "✓") + "</span></li>";
-    }).join("") + ev.missing.map(function (g) { return '<li class="missing"><span>Choose: ' + esc(g.title) + "</span><span>—</span></li>"; }).join("") + "</ul>";
-    if (!SP()) {
-      h += '<div class="vat" style="text-align:left">Prices on request – this demo shows no prices.</div>';
+      if (ev.notes.length) h += '<div class="notes">' + ev.notes.map(function (x) { return "<p>" + esc(x) + "</p>"; }).join("") + "</div>";
     } else {
-    if (sales()) {
-      h += '<div class="field">Discount % <input type="number" min="0" max="100" step="0.5" id="discount" value="' + esc(state.discount || 0) + '"></div>';
-      if (ev.discount) h += '<div class="lines" style="display:flex;justify-content:space-between;font-size:13.5px"><span>List price</span><span>' + money(ev.total) + "</span></div>";
+      h += "<h2>Configuration summary <span style=\"color:var(--accent)\">" + esc(m.name) + "</span></h2>";
+      if (v) h += '<div class="sub">Variant ' + esc(v) + "</div>";
+      h += '<ul class="wsum">' + m.groups.map(function (x, i) {
+        var picked = ev.lines.filter(function (l) { return l.g === x; });
+        return '<li class="' + (picked.length ? "" : x.min || (x.select !== "many" && !x.optional) ? "missing" : "none") + '"><button class="link" data-step="' + i + '">' + esc(x.title) + "</button>" +
+          (picked.length ? picked.map(function (l) {
+            return '<div class="pick">' + (img(l.o.image) ? '<img src="' + img(l.o.image) + '" alt="">' : "") + "<span>" + esc(l.o.text) + (l.o.items.length ? "<br>" + itemsHtml(l.o) : "") + "</span>" + (SP() ? "<b>" + money(l.o.price) + "</b>" : "") + "</div>";
+          }).join("") : '<div class="pick muted">' + (x.select === "many" && !x.min || x.optional ? "Nothing chosen (optional)" : "Not chosen yet – click to choose") + "</div>") + "</li>";
+      }).join("") + "</ul>";
+      if (ev.notes.length) h += '<div class="notes">' + ev.notes.map(function (x) { return "<p>" + esc(x) + "</p>"; }).join("") + "</div>";
+      if (SP()) {
+        if (sales()) h += '<div class="field">Discount % <input type="number" min="0" max="100" step="0.5" id="discount" value="' + esc(state.discount || 0) + '"></div>';
+        h += '<div class="total"><span>Total</span><span>' + money(ev.net) + "</span></div>";
+        h += '<div class="vat">' + esc(D.pricelist.vatNote) + " · " + esc(D.pricelist.name) + "</div>";
+      } else h += '<div class="vat" style="text-align:left">Prices on request – this demo shows no prices.</div>';
+      h += '<div class="row2">' + (sales() ? '<button class="btn secondary" id="csv">Order lines (CSV)</button>' : "") +
+        '<button class="btn secondary" id="reset"' + (sales() ? "" : ' style="grid-column:1/-1"') + ">Start over</button></div>";
+      if (sales() && ev.spare.length) {
+        h += '<details class="box" open><summary>Spare parts for this machine</summary><ul class="sp">' + ev.spare.map(function (sp) {
+          return "<li><b>" + esc(sp.title) + '</b><br><span class="itemno c10">' + esc(sp.drawing) + "</span> " + esc(book(sp.book).title) + ", page " + esc(sp.page) + "</li>";
+        }).join("") + "</ul></details>";
+      }
     }
-    h += '<div class="total"><span>Total</span><span>' + money(ev.net) + "</span></div>";
-    h += '<div class="vat">' + esc(D.pricelist.vatNote) + " · " + esc(D.pricelist.name) + "</div>";
-    }
-    if (ev.notes.length) h += '<div class="notes">' + ev.notes.map(function (n) { return "<p>" + esc(n) + "</p>"; }).join("") + "</div>";
-    h += '<div class="actions">' +
-      '<a class="btn" href="#/quote/' + esc(m.id) + '"' + (ev.missing.length ? ' onclick="return false" style="background:#c9ccd3;cursor:not-allowed" title="Choose all steps first"' : "") + ">" + (SP() ? "Get quote" : "Request quote") + "</a>" +
-      '<div class="row2">' + (sales() ? '<button class="btn secondary" id="csv">Order lines (CSV)</button>' : "") +
-      '<button class="btn secondary" id="reset"' + (sales() ? "" : ' style="grid-column:1/-1"') + ">Start over</button></div></div>";
-    if (sales() && ev.spare.length) {
-      h += '<details class="box" open><summary>Spare parts for this machine</summary><ul class="sp">' + ev.spare.map(function (sp) {
-        return "<li><b>" + esc(sp.title) + '</b><br><span class="itemno c10">' + esc(sp.drawing) + "</span> " + esc(book(sp.book).title) + ", page " + esc(sp.page) + "</li>";
-      }).join("") + "</ul></details>";
-    }
-    h += "</aside></div>";
+    h += "</div></div>";
+
+    /* bottom bar */
+    var ready = !ev.missing.length, needHere = g && !groupDone(m, g);
+    h += '<div class="wbar"><button class="wbtn back" id="wBack"' + (si === 0 ? " disabled" : "") + ">Back</button>" +
+      '<div class="wmid">' + (SP() ? "Total price: <b>" + money(ev.net) + "</b>" : "<b>" + doneN + "</b> of " + n + " steps chosen" + (v ? " · variant <b>" + esc(v) + "</b>" : "")) + "</div>" +
+      (onSum
+        ? '<a class="wbtn next' + (ready ? "" : " dis") + '" id="wNext" href="#/quote/' + esc(m.id) + '">' + (SP() ? "Get quote" : "Request quote") + "</a>"
+        : '<button class="wbtn next' + (needHere ? " soft" : "") + '" id="wNext">' + (si === n - 1 ? "Summary" : "Next") + "</button>") + "</div></div>";
     app.innerHTML = h;
 
+    /* events */
+    app.querySelectorAll("[data-step]").forEach(function (b) { b.onclick = function () { goStep(m, +b.getAttribute("data-step")); }; });
+    document.getElementById("wBack").onclick = function () { goStep(m, si - 1); };
+    var nx = document.getElementById("wNext");
+    if (!onSum) nx.onclick = function () {
+      if (needHere) { var w = app.querySelector(".hint"); w.classList.add("flash"); setTimeout(function () { w.classList.remove("flash"); }, 900); return; }
+      goStep(m, si + 1);
+    };
+    else if (!ready) nx.onclick = function (e) {
+      e.preventDefault();
+      var first = m.groups.indexOf(ev.missing[0]);
+      alert("Choose first: " + ev.missing.map(function (x) { return x.title; }).join(", "));
+      goStep(m, first);
+    };
+    var heroEl = document.getElementById("hero");
+    if (heroEl) app.querySelectorAll(".wopt[data-img]").forEach(function (l) {
+      l.onmouseenter = function () { heroEl.src = img(l.getAttribute("data-img")); };
+      l.onmouseleave = function () { heroEl.src = hero; };
+    });
     app.querySelectorAll("input[data-o]").forEach(function (inp) {
-      /* optional single-choice step: clicking the chosen option again removes it */
       inp.onclick = function () {
-        var g = m.groups.filter(function (x) { return x.id === inp.getAttribute("data-g"); })[0];
-        if (g.select !== "many" && g.optional && isSel(m, g, { id: inp.getAttribute("data-o") })) {
-          sel(m)[g.id] = []; var y = window.scrollY; viewConfigure(id); window.scrollTo(0, y);
-        }
+        var gg = m.groups.filter(function (x) { return x.id === inp.getAttribute("data-g"); })[0];
+        if (gg.select !== "many" && gg.optional && isSel(m, gg, { id: inp.getAttribute("data-o") })) { sel(m)[gg.id] = []; viewConfigure(id); }
       };
       inp.onchange = function () {
-        var g = m.groups.filter(function (x) { return x.id === inp.getAttribute("data-g"); })[0], s = sel(m), oid = inp.getAttribute("data-o");
-        if (g.select === "many") {
-          var cur = (s[g.id] || []).filter(function (x) { return x !== oid; });
+        var gg = m.groups.filter(function (x) { return x.id === inp.getAttribute("data-g"); })[0], s = sel(m), oid = inp.getAttribute("data-o");
+        if (gg.select === "many") {
+          var cur = (s[gg.id] || []).filter(function (x) { return x !== oid; });
           if (inp.checked) cur.push(oid);
-          s[g.id] = cur;
-        } else s[g.id] = [oid];
+          s[gg.id] = cur;
+        } else s[gg.id] = [oid];
         var y = window.scrollY; viewConfigure(id); window.scrollTo(0, y);
       };
     });
     var r = document.getElementById("reset");
-    if (r) r.onclick = function () { state.configs[m.id] = {}; save(); viewConfigure(id); };
+    if (r) r.onclick = function () { state.configs[m.id] = {}; goStep(m, 0); };
     var d = document.getElementById("discount");
-    if (d) d.onchange = function () { state.discount = +d.value || 0; save(); var y = window.scrollY; viewConfigure(id); window.scrollTo(0, y); };
+    if (d) d.onchange = function () { state.discount = +d.value || 0; save(); viewConfigure(id); };
     var c = document.getElementById("csv");
     if (c) c.onclick = function () { downloadCsv(m, ev); };
   }
+
+  function shortTab(t) { t = t.replace(/\s*\(.*?\)\s*/g, " ").trim(); return t.length > 26 ? t.slice(0, 24) + "…" : t; }
 
   function shortText(t) { return t.length > 60 ? t.slice(0, 57) + "…" : t; }
 
