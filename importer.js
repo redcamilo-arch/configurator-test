@@ -59,6 +59,7 @@
           var rows = window.XLSX.utils.sheet_to_json(wb.Sheets[sn], { header: 1, raw: false, defval: "" });
           return {
             name: sn,
+            raw: rows.map(function (r) { return r.map(clean); }),
             rows: rows.map(function (r) { return r.map(clean).filter(function (c) { return c !== ""; }); })
               .filter(function (r) { return r.length; })
           };
@@ -113,7 +114,86 @@
 
   /* ---------- rows -> models ---------- */
 
+  /* ---------- Excel template: one row per option ----------
+   * Columns (any order, header row anywhere): Product | Series | Key facts | Step | Step type |
+   * Option | Price list text | Item numbers | Market | Note | Spare parts | Price
+   * An empty Product / Step cell means "same as the row above". */
+  var COLS = {
+    product: /^(product|produkt|model|maskine)$/i, series: /^(series|serie)$/i, facts: /^(key facts|specs|fakta|data)$/i,
+    step: /^(step|trin|v[æa]lg|group)$/i, type: /^(step type|type|valg)$/i, option: /^(option|option text|tekst|text)$/i,
+    textDa: /^(price list text|prisliste ?tekst|dansk tekst)$/i, items: /^(item numbers?|varenr\.?|varenumre?|part numbers?)$/i,
+    market: /^(market|marked)$/i, note: /^(note|bem[æa]rkning)$/i, spare: /^(spare parts|reservedele|drawing)$/i, price: /^(price|pris)$/i
+  };
+  function findHeader(raw) {
+    for (var r = 0; r < Math.min(raw.length, 30); r++) {
+      var map = {};
+      raw[r].forEach(function (c, i) { Object.keys(COLS).forEach(function (k) { if (map[k] === undefined && COLS[k].test(clean(c).replace(/\s*\(.*\)$/, ""))) map[k] = i; }); });
+      if (map.product !== undefined && map.option !== undefined) return { row: r, map: map };
+    }
+    return null;
+  }
+  function stepType(t) {
+    t = String(t || "").toLowerCase();
+    if (/many|flere|several|multi/.test(t)) return /optional|valgfri/.test(t) ? { select: "many", min: 0 } : { select: "many", min: 1 };
+    return /optional|valgfri/.test(t) ? { select: "one", min: 0, optional: true } : { select: "one", min: 1 };
+  }
+  function parseTable(doc) {
+    var models = [], warnings = [], byName = {};
+    doc.pages.forEach(function (page) {
+      if (!page.raw) return;
+      var hd = findHeader(page.raw); if (!hd) return;
+      var M = hd.map, cur = {}, model = null, group = null;
+      function cell(row, k) { return M[k] === undefined ? "" : clean(row[M[k]]); }
+      page.raw.slice(hd.row + 1).forEach(function (row, ri) {
+        if (!row.some(function (c) { return clean(c); })) return;
+        var pName = cell(row, "product") || cur.product, sName = cell(row, "step") || (pName === cur.product ? cur.step : "");
+        if (!pName) { warnings.push({ page: page.name, text: row.join(" | "), reason: "No product name" }); return; }
+        if (pName !== cur.product || !model) {
+          model = byName[pName];
+          if (!model) {
+            model = byName[pName] = { id: slug(pName), name: pName, series: cell(row, "series") || (pName.match(/^[A-ZÆØÅ]+/) || ["?"])[0], specs: [], groups: [], rules: [], imported: true };
+            models.push(model);
+          }
+          group = null;
+        }
+        if (cell(row, "series")) model.series = cell(row, "series");
+        if (cell(row, "facts")) cell(row, "facts").split(/\s*[;\n]\s*/).forEach(function (f) { if (f && model.specs.indexOf(f) < 0) model.specs.push(f); });
+        if (!sName) sName = "Base machine";
+        if (!group || group.title !== sName) {
+          group = model.groups.filter(function (g) { return g.title === sName; })[0];
+          if (!group) {
+            var id = slug(sName), n = 2; while (model.groups.some(function (g) { return g.id === id; })) id = slug(sName) + "-" + n++;
+            group = Object.assign({ id: id, title: sName, options: [] }, stepType(cell(row, "type")));
+            model.groups.push(group);
+          }
+        }
+        if (cell(row, "type")) Object.assign(group, stepType(cell(row, "type")));
+        cur = { product: pName, step: sName };
+        var text = cell(row, "option");
+        if (!text) { if (cell(row, "items")) warnings.push({ page: page.name, text: row.join(" | "), reason: "Item numbers but no option text" }); return; }
+        var o = { id: group.id + "-" + (group.options.length + 1), text: text, items: [] };
+        if (cell(row, "textDa")) o.textDa = cell(row, "textDa");
+        cell(row, "items").split(/[+,;]/).forEach(function (p) {
+          p = p.trim(); if (!p) return;
+          var m = p.match(/^(\d+)\s*[x×]\s*(\S+)$/i); o.items.push(m ? { no: m[2], qty: +m[1] } : { no: p, qty: 1 });
+        });
+        var mk = cell(row, "market").toLowerCase();
+        if (/outside|uden for|non|ikke/.test(mk)) o.markets = ["NON_EU"]; else if (/^eu/.test(mk)) o.markets = ["EU"];
+        if (cell(row, "note")) o.note = cell(row, "note");
+        if (cell(row, "spare")) o.spareParts = cell(row, "spare").split(",").map(function (p) {
+          var m = p.trim().match(/^(\S+)(?:\s*p\.?\s*(\d+))?$/i) || [null, p.trim()]; return { drawing: m[1], page: m[2] ? +m[2] : undefined };
+        });
+        if (cell(row, "price")) { var pr = parsePrice(cell(row, "price").replace(/,\d{1,2}$/, "")); if (pr) o.price = pr; }
+        group.options.push(o);
+      });
+    });
+    models.forEach(function (m) { m.groups = m.groups.filter(function (g) { return g.options.length; }); });
+    return models.length ? { models: models.filter(function (m) { return m.groups.length; }), warnings: warnings, table: true } : null;
+  }
+
   function parse(doc, fileName) {
+    var t = parseTable(doc);
+    if (t) return t;
     var models = [], warnings = [], model = null, group = null, lastChoose = null;
     var fallbackName = clean(String(fileName || "Price list").replace(/\.[^.]+$/, "").replace(/[_]+/g, " "));
 
@@ -178,10 +258,7 @@
           var pm = RE_PRICE_END.exec(text);
           var priceStart = pm ? text.length - pm[0].length : -1;
           var lastItem = items[items.length - 1];
-          if (!pm || priceStart < lastItem.at) {
-            warnings.push({ page: page.name, text: text, reason: "Item number but no price" });
-            return;
-          }
+          if (pm && priceStart < lastItem.at) pm = null;   /* the "price" was part of an item number */
           var desc = clean(text.slice(0, items[0].at).replace(/[+&]\s*$/, ""));
           if (!desc) { warnings.push({ page: page.name, text: text, reason: "Price line without text" }); return; }
           if (!group) {
@@ -193,8 +270,8 @@
             id: group.id + "-" + (group.options.length + 1),
             text: desc, textDa: desc,
             items: items.map(function (it) { return { no: it.no, qty: it.qty }; }),
-            price: parsePrice(pm[1])
           };
+          if (pm) opt.price = parsePrice(pm[1]);
           if (RE_NOT_EU.test(text)) { opt.markets = ["NON_EU"]; opt.note = "Not sold in the EU"; }
           group.options.push(opt);
           return;
@@ -216,5 +293,59 @@
     return { models: models, warnings: warnings };
   }
 
-  window.PriceListImporter = { readFile: readFile, parse: parse, slug: slug };
+  /* Excel file in the same format, made from the current products (edit in Excel, upload again). */
+  function downloadTemplate(models, fileName) {
+    var ready = window.XLSX ? Promise.resolve() : loadScript("vendor/xlsx.full.min.js");
+    return ready.then(function () {
+      var X = window.XLSX;
+      var HEAD = ["Product", "Series", "Key facts", "Step", "Step type", "Option", "Price list text", "Item numbers", "Market", "Note", "Spare parts", "Price"];
+      var rows = [HEAD];
+      function typeOf(g) { return g.select === "many" ? (g.min ? "many" : "many optional") : (g.optional ? "one optional" : "one"); }
+      models.forEach(function (m) {
+        m.groups.forEach(function (g, gi) {
+          g.options.forEach(function (o, oi) {
+            var first = gi === 0 && oi === 0;
+            rows.push([
+              first ? m.name : "", first ? (m.series || "") : "", first ? (m.specs || []).join("; ") : "",
+              oi === 0 ? g.title : "", oi === 0 ? typeOf(g) : "",
+              o.text, o.textDa || "",
+              (o.items || []).map(function (it) { return (it.qty > 1 ? it.qty + " x " : "") + it.no; }).join(" + "),
+              o.markets ? (o.markets[0] === "NON_EU" ? "Outside EU" : "EU") : "",
+              o.note || "",
+              (o.spareParts || []).map(function (sp) { return sp.drawing + (sp.page ? " p." + sp.page : ""); }).join(", "),
+              ""
+            ]);
+          });
+        });
+      });
+      if (rows.length === 1) rows.push(["NEW MACHINE X1", "X", "Working width 12 m; Hopper 3,000 L", "Base machine", "one", "X1 basic version", "", "400000001", "", "", "", ""]);
+      var help = [
+        ["Configurator – product list"], [""],
+        ["One row per option. Empty Product / Step = same as the row above. Upload in Administration › Upload price list."], [""],
+        ["Columns", "What to write", "Example"],
+        ["Product", "Name of the machine (first row of the product).", "K110 XE(SC)"],
+        ["Series", "Product series (front page filter).", "K"],
+        ["Key facts", "Short facts under the name, separated by ;", "Lime up to 30 m; ISOBUS controller"],
+        ["Step", "The step the customer goes through.", "Brake system"],
+        ["Step type", "one · one optional · many · many optional", "one"],
+        ["Option", "Text the customer sees. Required.", "Air brakes incl. handbrake"],
+        ["Price list text", "Original price list text (shown to Sales).", "Luftbremser inkl. håndbremse"],
+        ["Item numbers", "Joined with +, quantity with x.", "401000207 + 2 x 1010033495"],
+        ["Market", "Empty = all · Outside EU · EU", "Outside EU"],
+        ["Note", "Short note under the option.", "Not sold in the EU"],
+        ["Spare parts", "Drawing number with page.", "1010011160 p.22"],
+        ["Price", "Leave empty in the demo.", ""], [""],
+        ["Rules (needs / not together with) are kept in the configurator: add them in Administration › Products › Edit after uploading."]
+      ];
+      var wb = X.utils.book_new(), ws = X.utils.aoa_to_sheet(rows), wh = X.utils.aoa_to_sheet(help);
+      ws["!cols"] = [16, 7, 34, 30, 13, 60, 60, 30, 11, 30, 18, 9].map(function (w) { return { wch: w }; });
+      ws["!autofilter"] = { ref: X.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: rows.length - 1, c: HEAD.length - 1 } }) };
+      wh["!cols"] = [{ wch: 18 }, { wch: 70 }, { wch: 34 }];
+      X.utils.book_append_sheet(wb, wh, "Instructions");
+      X.utils.book_append_sheet(wb, ws, "Products");
+      X.writeFile(wb, fileName || "configurator-products.xlsx");
+    });
+  }
+
+  window.PriceListImporter = { readFile: readFile, parse: parse, slug: slug, downloadTemplate: downloadTemplate };
 })();

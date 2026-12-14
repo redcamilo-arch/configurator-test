@@ -202,9 +202,9 @@
   </div>
 </div>
 
-<script src="importer.js?v=mxmtf0es"></script>
-<script src="store.js?v=mxmtf0es"></script>
-<script src="admin.js?v=mxmtf0es"></script>
+<script src="importer.js?v=mxmtlgs0"></script>
+<script src="store.js?v=mxmtlgs0"></script>
+<script src="admin.js?v=mxmtlgs0"></script>
 <script>
 window.startApp = function () {
   "use strict";
@@ -557,6 +557,7 @@ window.startApp = function () {
     var h = "<h1>Administration</h1>" + adminTabs("import") + "<h2 class=\"section\" style=\"margin-top:0\">Upload price list</h2>" +
       '<p class="lead">Upload the price list as <b>PDF</b> or <b>Excel</b> (.xlsx, .xls, .csv). The configurator reads the products, the “Vælg …” steps, the item numbers and the prices. ' +
       "You review the result before it is used. You can upload several files (for example one per product); a product with the same name is replaced. New products start as <b>Draft</b>; publish them under <a href=\"#/admin\">Products</a>.</p>";
+    h += '<div class="admbar"><button class="btn secondary" id="tplDown">⬇ Download Excel template (with the current products)</button></div>';
     h += '<label class="drop" id="drop"><input type="file" id="impFile" accept=".pdf,.xlsx,.xls,.xlsm,.csv,.ods,.json" hidden>' +
       "<b>Drop the price list here</b><br><span>or click to choose a file · PDF, Excel, CSV or a .json from this configurator</span></label>";
     h += '<div id="impStatus" class="lead" style="margin-top:12px"></div><div id="imp"></div>';
@@ -567,6 +568,10 @@ window.startApp = function () {
     drop.ondragover = function (e) { e.preventDefault(); drop.classList.add("over"); };
     drop.ondragleave = function () { drop.classList.remove("over"); };
     drop.ondrop = function (e) { e.preventDefault(); drop.classList.remove("over"); if (e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]); };
+    document.getElementById("tplDown").onclick = function () {
+      PriceListImporter.downloadTemplate(D.models, "configurator-products-" + new Date().toISOString().slice(0, 10) + ".xlsx")
+        .catch(function (e) { alert("Could not make the Excel file: " + e.message); });
+    };
     if (pending) renderPending();
   }
 
