@@ -134,6 +134,41 @@
   .lockbox input { border: 1px solid var(--line); border-radius: 8px; padding: 9px 11px; }
   #lockMsg { min-height: 1.2em; font-size: 13px; color: var(--accent); }
 
+  /* users + administration */
+  header.top .who { font-size: 13px; opacity: .9; }
+  header.top .who a { color: #fff; }
+  body.signin header.top .navlink, body.signin header.top label { display: none; }
+  .signbox { margin: 60px auto; border: 1px solid var(--line); }
+  .signbox .btn.wide { display: grid; text-align: left; gap: 2px; background: var(--card); color: var(--ink); border: 1px solid var(--line); }
+  .signbox .btn.wide:hover { border-color: var(--accent); background: var(--accent-soft); }
+  .signbox .btn.wide small { font-weight: 400; color: var(--muted); font-size: 12.5px; }
+  .admtabs { display: flex; gap: 4px; border-bottom: 2px solid var(--line); margin: 6px 0 18px; align-items: flex-end; }
+  .admtabs a { padding: 8px 14px; text-decoration: none; color: var(--muted); border-bottom: 3px solid transparent; margin-bottom: -2px; font-weight: 600; }
+  .admtabs a.on { color: var(--ink); border-bottom-color: var(--accent); }
+  .saved { margin-left: auto; color: var(--ok); font-size: 13px; font-weight: 600; opacity: 0; transition: opacity .3s; }
+  .admbar { display: flex; gap: 8px; margin: 0 0 14px; }
+  .admbar input { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; min-width: 260px; }
+  table.adm td { vertical-align: middle; }
+  table.adm input, table.adm select, .gh input, .gh select, .form2 input, .form2 select, .form2 textarea, .footnote input { width: 100%; border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; font-size: 13.5px; background: #fff; }
+  .gh input.ttl { font-weight: 700; font-size: 16px; width: 240px; }
+  .gh select { width: auto; }
+  table.opts th small { font-weight: 400; text-transform: none; letter-spacing: 0; }
+  .mono { font-family: ui-monospace, Consolas, monospace; }
+  td.acts { text-align: right; }
+  td.acts .btn, td.acts .ib { margin: 2px 0 2px 4px; }
+  table.adm .tag { white-space: nowrap; }
+  td.acts .btn, td.acts .ib { margin-left: 4px; }
+  .btn.sm { padding: 5px 10px; font-size: 13px; }
+  .btn.bad, .ib.bad { color: var(--accent); }
+  .btn.sm.bad, .btn.secondary.bad { background: var(--card); border: 1px solid var(--line); }
+  .ib { border: 1px solid var(--line); background: var(--card); border-radius: 6px; width: 28px; height: 28px; cursor: pointer; padding: 0; }
+  .ib:hover { border-color: var(--ink); }
+  .tag.draft { background: var(--warn-soft); color: var(--warn); }
+  .tag.pub { background: #e6f4ec; color: var(--ok); }
+  .form2 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px 14px; padding: 14px 16px; font-size: 13px; color: var(--muted); }
+  .form2 label { display: grid; gap: 4px; }
+  .form2 .full { grid-column: 1 / -1; }
+
   .empty { text-align: center; color: var(--muted); padding: 60px 0; }
 
   @media (max-width: 900px) { .cfg { grid-template-columns: 1fr; } .summary { position: static; } header.top { flex-wrap: wrap; } }
@@ -152,11 +187,9 @@
   <span class="spacer"></span>
   <a class="navlink" href="#/">Products</a>
   <a class="navlink" href="#/data" id="navData">Price list data</a>
-  <a class="navlink" href="#/import" id="navImport">Upload price list</a>
+  <a class="navlink" href="#/admin" id="navAdmin">Administration</a>
   <label>Market <select id="market"></select></label>
-  <div class="seg" title="Customer: what the buyer sees. Sales: also item numbers, spare parts links and price list data.">
-    <button data-mode="customer">Customer</button><button data-mode="sales">Sales</button>
-  </div>
+  <span class="who" id="who"></span>
 </header>
 <main id="app"></main>
 <div id="lock" hidden>
@@ -169,38 +202,23 @@
   </div>
 </div>
 
-<script src="importer.js?v=mxmsnx9p"></script>
+<script src="importer.js?v=mxmtf0es"></script>
+<script src="store.js?v=mxmtf0es"></script>
+<script src="admin.js?v=mxmtf0es"></script>
 <script>
 window.startApp = function () {
   "use strict";
   var D = window.CONFIG_DATA;
   var app = document.getElementById("app");
   var STORE = "configurator-state-v1";
-  var IMPORT_STORE = "configurator-imported-v1";
-
-  /* ---------- imported price list (uploaded PDF / Excel) ---------- */
-  var BUILTIN = JSON.parse(JSON.stringify({ pricelist: D.pricelist, catalog: D.catalog, models: D.models }));
-  function norm(s) { return String(s).toLowerCase().replace(/[^a-z0-9æøå]/g, ""); }
-  function applyImported(imp) {
-    D.pricelist = JSON.parse(JSON.stringify(BUILTIN.pricelist));
-    D.catalog = JSON.parse(JSON.stringify(BUILTIN.catalog));
-    D.models = JSON.parse(JSON.stringify(BUILTIN.models));
-    if (!imp) return;
-    if (imp.pricelist) {
-      D.pricelist.name = imp.pricelist.name || D.pricelist.name;
-      D.pricelist.source = imp.pricelist.source || D.pricelist.source;
-    }
-    imp.models.forEach(function (m) {
-      var i = D.models.findIndex(function (x) { return x.id === m.id || norm(x.name) === norm(m.name); });
-      var old = i >= 0 ? D.models[i] : null;
-      if (old) { m.id = old.id; D.models[i] = m; } else D.models.push(m);
-      var c = D.catalog.filter(function (x) { return x.model === m.id || norm(x.name) === norm(m.name); })[0];
-      if (c) { c.model = m.id; delete c.status; }
-      else D.catalog.push({ series: m.series || "?", name: m.name, model: m.id });
-    });
-  }
-  function loadImported() { try { return JSON.parse(localStorage.getItem(IMPORT_STORE)); } catch (e) { return null; } }
-  applyImported(loadImported());
+  /* ---------- product database (store.js) ---------- */
+  var PUBLISHED = JSON.parse(JSON.stringify({ pricelist: D.pricelist, catalog: D.catalog, models: D.models }));
+  var norm = ConfigStore.norm;
+  var loaded = ConfigStore.load(PUBLISHED), db = loaded.db, dbOutdated = loaded.outdated;
+  function useDb() { D.pricelist = db.pricelist; D.catalog = db.catalog; D.models = db.models; }
+  function saveDb() { ConfigStore.save(db); useDb(); }
+  function resetDb() { db = ConfigStore.reset(PUBLISHED); dbOutdated = false; useDb(); }
+  useDb();
 
   /* ---------- state ---------- */
   var state = load() || { market: "EU", mode: "customer", series: "all", configs: {}, customer: {}, discount: 0 };
@@ -222,7 +240,8 @@ window.startApp = function () {
   function sel(m) { if (!state.configs[m.id]) state.configs[m.id] = {}; return state.configs[m.id]; }
   function isSel(m, g, o) { return (sel(m)[g.id] || []).indexOf(o.id) >= 0; }
   function chosenIds(m) { var s = sel(m), ids = []; Object.keys(s).forEach(function (k) { ids = ids.concat(s[k]); }); return ids; }
-  function sales() { return state.mode === "sales"; }
+  function sales() { return state.role === "admin" || state.role === "sales"; }
+  function isAdmin() { return state.role === "admin"; }
 
   function variant(m) {
     var v = null;
@@ -314,7 +333,7 @@ window.startApp = function () {
   /* ---------- views ---------- */
   function viewHome() {
     var series = ["all"].concat(D.catalog.map(function (c) { return c.series; }).filter(function (s, i, a) { return a.indexOf(s) === i; }));
-    var list = D.catalog.filter(function (c) { return state.series === "all" || c.series === state.series; });
+    var list = D.catalog.filter(function (c) { return (state.series === "all" || c.series === state.series) && (sales() || (c.model && c.published !== false)); });
     var h = '<h1>Configure your machine</h1><p class="lead">Choose a product, select the options you need and ' + (SP() ? "get a quote with the price from the " + esc(D.pricelist.name.toLowerCase()) : "send it as a request – prices on request") + ".</p>";
     h += '<div class="filters">' + series.map(function (s) {
       return '<button class="chip' + (state.series === s ? " on" : "") + '" data-series="' + esc(s) + '">' + (s === "all" ? "All products" : esc(s) + "-series") + "</button>";
@@ -338,6 +357,7 @@ window.startApp = function () {
 
   function viewConfigure(id) {
     var m = model(id);
+    if (m && !sales() && D.catalog.some(function (c) { return c.model === m.id && c.published === false; })) m = null;
     if (!m) { app.innerHTML = '<div class="empty">Product not found. <a href="#/">Back to products</a></div>'; return; }
     prune(m); save();
     var ev = evaluate(m), v = variant(m);
@@ -489,8 +509,7 @@ window.startApp = function () {
   function field(k, label, val) { return '<div class="field">' + label + '<input id="c-' + k + '" value="' + esc(val || "") + '"></div>'; }
 
   function viewData() {
-    if (!sales()) { state.mode = "sales"; save(); paintHeader(); }
-    var h = "<h1>Price list data</h1><p class=\"lead\">" + esc(D.pricelist.name) + " · source: " + esc(D.pricelist.source) + (SP() ? ". Lines marked <span class=\"check\">check price</span> were hard to read and must be verified." : ". Demo without prices.") + "</p>";
+    var h = (isAdmin() ? "<h1>Administration</h1>" + adminTabs("data") + "<h2 class=\"section\" style=\"margin-top:0\">Price list data</h2>" : "<h1>Price list data</h1>") + "<p class=\"lead\">" + esc(D.pricelist.name) + " · source: " + esc(D.pricelist.source) + (SP() ? ". Lines marked <span class=\"check\">check price</span> were hard to read and must be verified." : ". Demo without prices.") + "</p>";
     h += '<div class="legend">' + D.itemClasses.map(function (k) { return '<span><span class="itemno c' + k.prefix + '">' + k.prefix + "…</span> " + esc(k.label) + " – " + esc(k.description) + "</span>"; }).join("") + "</div>";
 
     D.models.forEach(function (m) {
@@ -535,17 +554,9 @@ window.startApp = function () {
   var pending = null; /* parsed file waiting for review */
 
   function viewImport() {
-    if (!sales()) { state.mode = "sales"; save(); paintHeader(); }
-    var cur = loadImported();
-    var h = "<h1>Upload price list</h1>" +
+    var h = "<h1>Administration</h1>" + adminTabs("import") + "<h2 class=\"section\" style=\"margin-top:0\">Upload price list</h2>" +
       '<p class="lead">Upload the price list as <b>PDF</b> or <b>Excel</b> (.xlsx, .xls, .csv). The configurator reads the products, the “Vælg …” steps, the item numbers and the prices. ' +
-      "You review the result before it is used. You can upload several files (for example one per product); a product with the same name is replaced.</p>";
-    if (cur && cur.models && cur.models.length) {
-      h += '<div class="notes" style="background:var(--sale-soft);color:var(--sale);display:flex;gap:12px;align-items:center;flex-wrap:wrap">' +
-        "<span><b>In use:</b> " + esc(cur.pricelist && cur.pricelist.name || "Uploaded price list") + " · " + cur.models.length + " product(s): " +
-        esc(cur.models.map(function (m) { return m.name; }).join(", ")) + (cur.pricelist && cur.pricelist.importedAt ? " · uploaded " + esc(new Date(cur.pricelist.importedAt).toLocaleString("da-DK")) : "") + "</span>" +
-        '<span style="flex:1"></span><button class="btn secondary" id="impExport">Download data (.json)</button><button class="btn secondary" id="impClear">Remove uploaded data</button></div>';
-    }
+      "You review the result before it is used. You can upload several files (for example one per product); a product with the same name is replaced. New products start as <b>Draft</b>; publish them under <a href=\"#/admin\">Products</a>.</p>";
     h += '<label class="drop" id="drop"><input type="file" id="impFile" accept=".pdf,.xlsx,.xls,.xlsm,.csv,.ods,.json" hidden>' +
       "<b>Drop the price list here</b><br><span>or click to choose a file · PDF, Excel, CSV or a .json from this configurator</span></label>";
     h += '<div id="impStatus" class="lead" style="margin-top:12px"></div><div id="imp"></div>';
@@ -556,13 +567,6 @@ window.startApp = function () {
     drop.ondragover = function (e) { e.preventDefault(); drop.classList.add("over"); };
     drop.ondragleave = function () { drop.classList.remove("over"); };
     drop.ondrop = function (e) { e.preventDefault(); drop.classList.remove("over"); if (e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]); };
-    var ex = document.getElementById("impExport");
-    if (ex) ex.onclick = function () { downloadJson(loadImported()); };
-    var cl = document.getElementById("impClear");
-    if (cl) cl.onclick = function () {
-      if (!confirm("Remove the uploaded price list data? The built-in data stays.")) return;
-      localStorage.removeItem(IMPORT_STORE); applyImported(null); viewImport();
-    };
     if (pending) renderPending();
   }
 
@@ -648,30 +652,57 @@ window.startApp = function () {
     document.getElementById("impUse").onclick = function () {
       var use = p.models.filter(function (m) { return !m.skip; });
       if (!use.length) return;
-      var cur = loadImported() || { models: [] };
       use.forEach(function (m) {
         delete m.skip;
         /* demo without prices: never store prices from an uploaded file */
         if (!SP()) m.groups.forEach(function (g) { g.options.forEach(function (o) { delete o.price; }); });
         m.id = PriceListImporter.slug(m.name);
-        var i = cur.models.findIndex(function (x) { return x.id === m.id || norm(x.name) === norm(m.name); });
-        if (i >= 0) cur.models[i] = m; else cur.models.push(m);
+        ConfigStore.upsertModel(db, m);
         delete state.configs[m.id];
       });
-      cur.pricelist = { name: p.name, source: "Uploaded file: " + p.fileName, importedAt: new Date().toISOString() };
-      try { localStorage.setItem(IMPORT_STORE, JSON.stringify(cur)); }
+      db.pricelist.source = "Uploaded file: " + p.fileName;
+      try { saveDb(); }
       catch (e) { alert("The browser could not store the price list: " + e.message); return; }
-      applyImported(cur); save();
+      save();
       pending = null;
-      location.hash = "#/";
+      location.hash = "#/admin";
     };
   }
 
-  function downloadJson(data) {
+  function downloadJson(data, name) {
     var a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
-    a.download = "configurator-pricelist.json";
+    a.download = name || "configurator-products.json";
     a.click();
+  }
+
+  /* ---------- users (demo sign-in, like the spare parts portal) ---------- */
+  var USERS = [
+    { role: "admin", label: "Administrator", info: "Manages products, steps, options and rules; uploads price lists" },
+    { role: "sales", label: "Sales", info: "Configures for customers; sees item numbers, drafts and spare parts links" },
+    { role: "customer", label: "Customer", info: "Configures a machine and sends a quote request" }
+  ];
+  function userOf(role) { return USERS.filter(function (u) { return u.role === role; })[0]; }
+  function viewSignIn() {
+    document.body.classList.add("signin");
+    app.innerHTML = '<div class="lockbox signbox"><div class="brand"><span class="dot"></span>Configurator</div><p>Sign in as:</p>' +
+      USERS.map(function (u) { return '<button class="btn wide" data-role="' + u.role + '"><b>' + esc(u.label) + "</b><small>" + esc(u.info) + "</small></button>"; }).join("") + "</div>";
+    app.querySelectorAll("[data-role]").forEach(function (b) {
+      b.onclick = function () {
+        state.role = b.getAttribute("data-role"); save();
+        document.body.classList.remove("signin");
+        location.hash = state.role === "admin" ? "#/admin" : "#/"; route();
+      };
+    });
+  }
+  var adminUI = window.ConfigAdmin({
+    app: app, esc: esc, model: model, SP: SP, download: downloadJson,
+    db: function () { return db; }, saveDb: saveDb, resetDb: resetDb, outdated: function () { return dbOutdated; }
+  });
+  function adminTabs(active) {
+    return '<div class="admtabs">' + [["#/admin", "Products", "products"], ["#/import", "Upload price list", "import"], ["#/data", "Price list data", "data"], ["#/admin/backup", "Backup & publish", "backup"]].map(function (t) {
+      return '<a href="' + t[0] + '" class="' + (t[2] === active ? "on" : "") + '">' + t[1] + "</a>";
+    }).join("") + "</div>";
   }
 
   /* ---------- header + routing ---------- */
@@ -679,25 +710,28 @@ window.startApp = function () {
     document.getElementById("plName").textContent = SP() ? D.pricelist.name + " · " + D.pricelist.currency : "Demo";
     var ms = document.getElementById("market");
     ms.innerHTML = D.markets.map(function (mk) { return '<option value="' + esc(mk.id) + '"' + (mk.id === state.market ? " selected" : "") + ">" + esc(mk.label) + "</option>"; }).join("");
-    document.querySelectorAll(".seg button").forEach(function (b) { b.classList.toggle("on", b.getAttribute("data-mode") === state.mode); });
-    document.getElementById("navData").style.display = sales() ? "" : "none";
-    document.getElementById("navImport").style.display = sales() ? "" : "none";
+    var u = userOf(state.role);
+    document.getElementById("who").innerHTML = u ? esc(u.label) + ' · <a href="#" id="signout">Sign out</a>' : "";
+    var so = document.getElementById("signout");
+    if (so) so.onclick = function (e) { e.preventDefault(); state.role = null; save(); location.hash = "#/"; route(); };
+    document.getElementById("navData").style.display = sales() && !isAdmin() ? "" : "none";
+    document.getElementById("navAdmin").style.display = isAdmin() ? "" : "none";
   }
   document.getElementById("market").onchange = function (e) { state.market = e.target.value; save(); route(); };
-  document.querySelectorAll(".seg button").forEach(function (b) {
-    b.onclick = function () {
-      state.mode = b.getAttribute("data-mode"); save(); paintHeader();
-      if (!sales() && (location.hash === "#/data" || location.hash === "#/import")) location.hash = "#/"; else route();
-    };
-  });
 
   function route() {
+    if (!userOf(state.role)) { paintHeader(); viewSignIn(); return; }
+    document.body.classList.remove("signin");
     paintHeader();
     var p = (location.hash || "#/").slice(2).split("/");
+    var adminOnly = p[0] === "admin" || p[0] === "import";
+    if (adminOnly && !isAdmin()) { location.hash = "#/"; return; }
+    if (p[0] === "data" && !sales()) { location.hash = "#/"; return; }
     if (p[0] === "configure") viewConfigure(p[1]);
     else if (p[0] === "quote") viewQuote(p[1]);
     else if (p[0] === "data") viewData();
     else if (p[0] === "import") viewImport();
+    else if (p[0] === "admin") adminUI.view(p[1], p[2]);
     else viewHome();
   }
   window.addEventListener("hashchange", function () { route(); window.scrollTo(0, 0); });
