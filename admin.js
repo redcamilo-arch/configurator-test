@@ -24,6 +24,19 @@ window.ConfigAdmin = function (api) {
   function thumb(key, attr, title) {
     return '<button class="pic" ' + attr + ' title="' + esc(title) + '">' + (pic(key) ? '<img src="' + pic(key) + '" alt="">' : "<span>+ 📷</span>") + "</button>";
   }
+  /* save a picture to the computer */
+  function downloadPic(key, name) {
+    var src = pic(key); if (!src) return;
+    var el = document.createElement("a"); el.href = src; el.download = slug(name || "picture") + ".jpg";
+    document.body.appendChild(el); el.click(); el.remove();
+  }
+  /* small Download / Remove / Upload buttons under a picture */
+  function picBtns(key, kind, ref) {
+    var r = ' data-' + kind + '="' + ref + '"';
+    return '<span class="picbtns">' + (key && pic(key)
+      ? '<button class="ib" data-act="down"' + r + ' title="Download picture">⬇</button><button class="ib bad" data-act="del"' + r + ' title="Remove picture">🗑</button>' : "") +
+      '<button class="ib" data-act="up"' + r + ' title="Upload picture">⬆</button></span>';
+  }
   /* choose a picture file, make it max 900 px JPEG, keep it in the database; cb(key) */
   function pickImage(cb) {
     var inp = document.createElement("input"); inp.type = "file"; inp.accept = "image/*";
@@ -82,7 +95,7 @@ window.ConfigAdmin = function (api) {
       var m = c.model && api.model(c.model);
       var nO = 0; if (m) m.groups.forEach(function (g) { nO += g.options.length; });
       h += "<tr><td><button class=\"ib\" data-up=\"" + i + "\" title=\"Move up\">↑</button><button class=\"ib\" data-down=\"" + i + "\" title=\"Move down\">↓</button></td>" +
-        "<td>" + thumb(c.image, 'data-cpic="' + i + '"', "Change picture") + "</td>" +
+        "<td>" + thumb(c.image, 'data-cpic="' + i + '"', "Change picture") + picBtns(c.image, "cp", i) + "</td>" +
         "<td>" + esc(c.series) + "</td><td><b>" + esc(c.name) + "</b></td>" +
         "<td>" + (m ? m.groups.length + " steps · " + nO + " options" : '<span class="tag">none yet</span>') + "</td>" +
         "<td>" + (!m ? '<span class="tag">Waiting for price list</span>' : c.published === false ? '<span class="tag draft">Draft</span>' : '<span class="tag pub">Published</span>') + "</td>" +
@@ -100,6 +113,14 @@ window.ConfigAdmin = function (api) {
     function on(sel, fn) { app.querySelectorAll("[" + sel + "]").forEach(function (b) { b.onclick = function () { fn(+b.getAttribute(sel)); }; }); }
     on("data-up", function (i) { if (move(d.catalog, i, -1)) { changed("Order saved"); viewProducts(); } });
     on("data-down", function (i) { if (move(d.catalog, i, 1)) { changed("Order saved"); viewProducts(); } });
+    app.querySelectorAll("[data-cp][data-act]").forEach(function (b) {
+      b.onclick = function () {
+        var c = d.catalog[+b.getAttribute("data-cp")], act = b.getAttribute("data-act");
+        if (act === "down") downloadPic(c.image, c.name);
+        else if (act === "del") { if (confirm("Remove the picture of " + c.name + "?")) { delete c.image; changed("Picture removed"); viewProducts(); } }
+        else pickImage(function (k) { c.image = k; changed("Picture saved"); viewProducts(); });
+      };
+    });
     on("data-cpic", function (i) { pickImage(function (k) { d.catalog[i].image = k; changed("Picture saved"); viewProducts(); }); });
     on("data-pub", function (i) { var c = d.catalog[i]; c.published = c.published === false; changed(c.published ? "Published" : "Set to draft"); viewProducts(); });
     on("data-del", function (i) {
@@ -152,7 +173,8 @@ window.ConfigAdmin = function (api) {
       '<label class="full">Key facts (one per line, shown under the name)<textarea rows="3" data-p="specs">' + esc((m.specs || []).join("\n")) + "</textarea></label>" +
       '<div class="full picrow">' + thumb(c.image || m.image, "data-ppic", "Change product picture") +
       "<div><b>Product picture</b><br><small>Shown on the product card and as the big picture while configuring. Steps show the picture of the chosen option when it has one.</small>" +
-      ((c.image || m.image) ? '<br><button class="btn sm secondary" data-prm>Remove picture</button>' : "") + "</div></div></div></section>";
+'<div class="picact">' + ((c.image || m.image) && pic(c.image || m.image) ? '<button class="btn sm secondary" data-pdown>⬇ Download</button><button class="btn sm bad" data-prm>🗑 Remove</button>' : "") +
+      '<button class="btn sm" data-pup>⬆ Upload</button></div></div></div></div></section>';
 
     /* steps */
     m.groups.forEach(function (g, gi) {
@@ -167,7 +189,7 @@ window.ConfigAdmin = function (api) {
       h += '<table class="adm opts"><thead><tr><th style="width:70px">Picture</th><th>Option text (customer)</th><th>Price list text</th><th>Item numbers <small>(401000207 + 2 x 1010033495)</small></th><th>Market</th><th>Note</th><th>Spare parts <small>(drawing p.page)</small></th>' + (SP ? "<th>Price</th>" : "") + "<th></th></tr></thead><tbody>";
       g.options.forEach(function (o, oi) {
         var a = 'data-g="' + gi + '" data-o="' + oi + '"';
-        h += "<tr><td>" + thumb(o.image, 'data-opic="' + gi + "," + oi + '"', o.image ? "Change picture (right-click to remove)" : "Add picture") + "</td>" +
+        h += "<tr><td>" + thumb(o.image, 'data-opic="' + gi + "," + oi + '"', o.image ? "Change picture" : "Add picture") + picBtns(o.image, "op", gi + "," + oi) + "</td>" +
           "<td><input " + a + ' data-f="text" value="' + esc(o.text) + '"></td>' +
           "<td><input " + a + ' data-f="textDa" value="' + esc(o.textDa || "") + '"></td>' +
           "<td><input " + a + ' data-f="items" value="' + esc(itemsToText(o.items)) + '" class="mono"></td>' +
@@ -249,10 +271,22 @@ window.ConfigAdmin = function (api) {
         if (confirm("Remove the picture of “" + o.text + "”?")) { delete o.image; changed("Picture removed"); rerender(); }
       };
     });
+    app.querySelectorAll("[data-op][data-act]").forEach(function (b) {
+      b.onclick = function () {
+        var p = b.getAttribute("data-op").split(",").map(Number), o = m.groups[p[0]].options[p[1]], act = b.getAttribute("data-act");
+        if (act === "down") downloadPic(o.image, m.name + " " + o.text);
+        else if (act === "del") { if (confirm("Remove the picture of “" + o.text + "”?")) { delete o.image; changed("Picture removed"); rerender(); } }
+        else pickImage(function (k) { o.image = k; changed("Picture saved"); rerender(); });
+      };
+    });
+    var pd = app.querySelector("[data-pdown]");
+    if (pd) pd.onclick = function () { downloadPic(c.image || m.image, m.name); };
+    var pu = app.querySelector("[data-pup]");
+    if (pu) pu.onclick = function () { app.querySelector("[data-ppic]").click(); };
     var pp = app.querySelector("[data-ppic]");
     if (pp) pp.onclick = function () { pickImage(function (k) { if (entryOf(m)) c.image = k; else m.image = k; changed("Picture saved"); rerender(); }); };
     var pr = app.querySelector("[data-prm]");
-    if (pr) pr.onclick = function () { if (c) delete c.image; delete m.image; changed("Picture removed"); rerender(); };
+    if (pr) pr.onclick = function () { if (!confirm("Remove the product picture?")) return; if (c) delete c.image; delete m.image; changed("Picture removed"); rerender(); };
     on("data-oup", function (gi, oi) { if (move(m.groups[gi].options, oi, -1)) { changed(); rerender(); } });
     on("data-odown", function (gi, oi) { if (move(m.groups[gi].options, oi, 1)) { changed(); rerender(); } });
     on("data-odel", function (gi, oi) {
