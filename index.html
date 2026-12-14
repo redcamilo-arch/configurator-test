@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Configurator</title>
+<style>
+  :root {
+    --bg: #f4f5f7; --card: #fff; --ink: #1d2330; --muted: #667085; --line: #e3e6eb;
+    --accent: #c8102e; --accent-soft: #fdecef; --ok: #1a7f4b; --warn: #a15c00; --warn-soft: #fff4e0;
+    --sale: #1f5fbf; --sale-soft: #e8f0fc; --part: #555; --part-soft: #eeeeee;
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: var(--bg); }
+  a { color: inherit; }
+  button, input, select, textarea { font: inherit; }
+
+  header.top { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 16px; padding: 10px 24px; background: var(--ink); color: #fff; }
+  header.top .brand { font-weight: 700; letter-spacing: .02em; text-decoration: none; display: flex; align-items: center; gap: 8px; }
+  header.top .brand span.dot { width: 12px; height: 12px; border-radius: 3px; background: var(--accent); display: inline-block; }
+  header.top .pl { font-size: 13px; opacity: .75; }
+  header.top .spacer { flex: 1; }
+  header.top label { font-size: 13px; opacity: .85; display: flex; align-items: center; gap: 6px; }
+  header.top select { background: #2c3445; color: #fff; border: 1px solid #485269; border-radius: 6px; padding: 4px 8px; }
+  .seg { display: inline-flex; border: 1px solid #485269; border-radius: 6px; overflow: hidden; }
+  .seg button { background: transparent; color: #cfd5e1; border: 0; padding: 4px 12px; cursor: pointer; }
+  .seg button.on { background: #fff; color: var(--ink); }
+  header.top a.navlink { font-size: 14px; text-decoration: none; opacity: .85; }
+  header.top a.navlink:hover { opacity: 1; text-decoration: underline; }
+
+  main { max-width: 1240px; margin: 0 auto; padding: 24px; }
+  h1 { font-size: 28px; margin: 4px 0 6px; }
+  h2 { font-size: 18px; margin: 0; }
+  .lead { color: var(--muted); margin: 0 0 20px; }
+
+  /* Catalogue */
+  .filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; }
+  .chip { border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 5px 14px; cursor: pointer; }
+  .chip.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 16px; }
+  .pcard { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; display: flex; flex-direction: column; gap: 8px; min-height: 170px; }
+  .pcard .series { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+  .pcard h3 { margin: 0; font-size: 20px; }
+  .pcard .from { color: var(--muted); font-size: 14px; }
+  .pcard .from b { color: var(--ink); }
+  .pcard .grow { flex: 1; }
+  .pcard.pending { opacity: .6; }
+  .btn { display: inline-block; border: 0; border-radius: 8px; padding: 9px 16px; background: var(--accent); color: #fff; font-weight: 600; cursor: pointer; text-decoration: none; text-align: center; }
+  .btn.secondary { background: var(--card); color: var(--ink); border: 1px solid var(--line); }
+  .btn:disabled { background: #c9ccd3; cursor: not-allowed; }
+  .tag { display: inline-block; font-size: 12px; padding: 2px 8px; border-radius: 999px; background: var(--part-soft); color: var(--part); }
+
+  /* Configurator */
+  .cfg { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 24px; align-items: start; }
+  .crumbs { font-size: 14px; color: var(--muted); margin-bottom: 4px; }
+  .crumbs a { color: var(--muted); }
+  .specs { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 20px; }
+  .specs span { background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 3px 10px; font-size: 13px; }
+  .group { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); margin-bottom: 14px; overflow: hidden; }
+  .group > .gh { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+  .step { width: 26px; height: 26px; border-radius: 50%; background: var(--line); display: grid; place-items: center; font-size: 13px; font-weight: 700; flex: none; }
+  .group.done .step { background: var(--ok); color: #fff; }
+  .gh .sub { font-size: 13px; color: var(--muted); }
+  .gh .hint { margin-left: auto; font-size: 12px; color: var(--muted); }
+  .opt { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 10px; align-items: start; padding: 10px 16px; border-bottom: 1px solid var(--line); cursor: pointer; }
+  .opt:last-child { border-bottom: 0; }
+  .opt:hover { background: #fafbfc; }
+  .opt.sel { background: var(--accent-soft); }
+  .opt.off { cursor: not-allowed; opacity: .45; }
+  .opt input { margin-top: 3px; accent-color: var(--accent); }
+  .opt .txt small { display: block; color: var(--muted); font-size: 12.5px; }
+  .opt .why { color: var(--warn); font-size: 12.5px; }
+  .opt .price { font-variant-numeric: tabular-nums; white-space: nowrap; font-weight: 600; }
+  .items { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+  .itemno { font: 12px/1.6 ui-monospace, Consolas, monospace; padding: 0 6px; border-radius: 4px; }
+  .itemno.c40 { background: var(--sale-soft); color: var(--sale); }
+  .itemno.c10, .itemno.c20 { background: var(--part-soft); color: var(--part); }
+  .check { font-size: 11px; color: var(--warn); background: var(--warn-soft); border-radius: 4px; padding: 0 5px; margin-left: 4px; }
+  .footnote { padding: 8px 16px 12px; font-size: 12.5px; color: var(--muted); }
+
+  .summary { position: sticky; top: 70px; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; }
+  .summary h2 { margin-bottom: 2px; }
+  .summary .variant { font-size: 13px; color: var(--muted); margin-bottom: 12px; }
+  .progress { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; margin-bottom: 14px; }
+  .progress > div { height: 100%; background: var(--ok); transition: width .2s; }
+  .lines { list-style: none; margin: 0 0 12px; padding: 0; font-size: 13.5px; }
+  .lines li { display: flex; justify-content: space-between; gap: 12px; padding: 5px 0; border-bottom: 1px dashed var(--line); }
+  .lines li span:last-child { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .lines li.missing { color: var(--warn); }
+  .total { display: flex; justify-content: space-between; font-size: 18px; font-weight: 700; margin: 8px 0 2px; }
+  .vat { font-size: 12px; color: var(--muted); text-align: right; margin-bottom: 12px; }
+  .notes { background: var(--warn-soft); color: var(--warn); border-radius: 8px; padding: 8px 10px; font-size: 13px; margin-bottom: 12px; }
+  .notes p { margin: 2px 0; }
+  .actions { display: grid; gap: 8px; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .field { display: grid; gap: 3px; margin-bottom: 8px; font-size: 13px; color: var(--muted); }
+  .field input, .field textarea { border: 1px solid var(--line); border-radius: 6px; padding: 7px 9px; color: var(--ink); }
+  details.box { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 10px; }
+  details.box summary { cursor: pointer; font-weight: 600; font-size: 14px; margin-bottom: 8px; }
+  .sp { font-size: 13px; }
+  .sp li { margin: 3px 0; }
+
+  /* Tables */
+  table { width: 100%; border-collapse: collapse; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; font-size: 13.5px; }
+  th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: #f8f9fb; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .section { margin: 28px 0 10px; }
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 13px; color: var(--muted); margin-bottom: 12px; }
+
+  /* Quote */
+  .quote { background: #fff; max-width: 820px; margin: 0 auto; padding: 40px 48px; border: 1px solid var(--line); border-radius: var(--radius); }
+  .quote .qh { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 3px solid var(--accent); padding-bottom: 14px; margin-bottom: 20px; }
+  .quote .qh h1 { margin: 0; }
+  .quote .meta { font-size: 13px; color: var(--muted); text-align: right; }
+  .quote table { border: 0; }
+  .quote .grand td { font-weight: 700; font-size: 16px; border-top: 2px solid var(--ink); }
+  .toolbar { max-width: 820px; margin: 0 auto 14px; display: flex; gap: 8px; }
+
+  .drop { display: block; border: 2px dashed #b9bfca; border-radius: var(--radius); background: var(--card); padding: 36px; text-align: center; cursor: pointer; }
+  .drop span { color: var(--muted); font-size: 14px; }
+  .drop:hover, .drop.over { border-color: var(--accent); background: var(--accent-soft); }
+  .gh .field input { min-width: 0; }
+
+  body.locked header.top, body.locked main { display: none; }
+  #lock { position: fixed; inset: 0; display: grid; place-items: center; background: var(--ink); }
+  #lock[hidden] { display: none; }
+  .lockbox { background: var(--card); border-radius: var(--radius); padding: 28px; width: min(360px, 90vw); display: grid; gap: 12px; }
+  .lockbox .brand { font-weight: 700; display: flex; align-items: center; gap: 8px; font-size: 18px; }
+  .lockbox .brand .dot { width: 12px; height: 12px; border-radius: 3px; background: var(--accent); }
+  .lockbox p { margin: 0; color: var(--muted); font-size: 14px; }
+  .lockbox input { border: 1px solid var(--line); border-radius: 8px; padding: 9px 11px; }
+  #lockMsg { min-height: 1.2em; font-size: 13px; color: var(--accent); }
+
+  .empty { text-align: center; color: var(--muted); padding: 60px 0; }
+
+  @media (max-width: 900px) { .cfg { grid-template-columns: 1fr; } .summary { position: static; } header.top { flex-wrap: wrap; } }
+  @media print {
+    header.top, .toolbar, .noprint { display: none !important; }
+    body { background: #fff; }
+    main { padding: 0; }
+    .quote { border: 0; padding: 0; }
+  }
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="#/"><span class="dot"></span>Configurator</a>
+  <span class="pl" id="plName"></span>
+  <span class="spacer"></span>
+  <a class="navlink" href="#/">Products</a>
+  <a class="navlink" href="#/data" id="navData">Price list data</a>
+  <a class="navlink" href="#/import" id="navImport">Upload price list</a>
+  <label>Market <select id="market"></select></label>
+  <div class="seg" title="Customer: what the buyer sees. Sales: also item numbers, spare parts links and price list data.">
+    <button data-mode="customer">Customer</button><button data-mode="sales">Sales</button>
+  </div>
+</header>
+<main id="app"></main>
+<div id="lock" hidden>
+  <div class="lockbox">
+    <div class="brand"><span class="dot"></span>Configurator</div>
+    <p>This demo is private. Enter the access password.</p>
+    <input type="password" id="lockPw" autocomplete="current-password" placeholder="Password">
+    <button class="btn" id="lockBtn">Open</button>
+    <div id="lockMsg"></div>
+  </div>
+</div>
+
+<script src="importer.js?v=mxmsnx9p"></script>
+<script>
+window.startApp = function () {
+  "use strict";
+  var D = window.CONFIG_DATA;
+  var app = document.getElementById("app");
+  var STORE = "configurator-state-v1";
+  var IMPORT_STORE = "configurator-imported-v1";
+
+  /* ---------- imported price list (uploaded PDF / Excel) ---------- */
+  var BUILTIN = JSON.parse(JSON.stringify({ pricelist: D.pricelist, catalog: D.catalog, models: D.models }));
+  function norm(s) { return String(s).toLowerCase().replace(/[^a-z0-9æøå]/g, ""); }
+  function applyImported(imp) {
+    D.pricelist = JSON.parse(JSON.stringify(BUILTIN.pricelist));
+    D.catalog = JSON.parse(JSON.stringify(BUILTIN.catalog));
+    D.models = JSON.parse(JSON.stringify(BUILTIN.models));
+    if (!imp) return;
+    if (imp.pricelist) {
+      D.pricelist.name = imp.pricelist.name || D.pricelist.name;
+      D.pricelist.source = imp.pricelist.source || D.pricelist.source;
+    }
+    imp.models.forEach(function (m) {
+      var i = D.models.findIndex(function (x) { return x.id === m.id || norm(x.name) === norm(m.name); });
+      var old = i >= 0 ? D.models[i] : null;
+      if (old) { m.id = old.id; D.models[i] = m; } else D.models.push(m);
+      var c = D.catalog.filter(function (x) { return x.model === m.id || norm(x.name) === norm(m.name); })[0];
+      if (c) { c.model = m.id; delete c.status; }
+      else D.catalog.push({ series: m.series || "?", name: m.name, model: m.id });
+    });
+  }
+  function loadImported() { try { return JSON.parse(localStorage.getItem(IMPORT_STORE)); } catch (e) { return null; } }
+  applyImported(loadImported());
+
+  /* ---------- state ---------- */
+  var state = load() || { market: "EU", mode: "customer", series: "all", configs: {}, customer: {}, discount: 0 };
+  function load() { try { return JSON.parse(localStorage.getItem(STORE)); } catch (e) { return null; } }
+  function save() { try { localStorage.setItem(STORE, JSON.stringify(state)); } catch (e) {} }
+
+  /* ---------- helpers ---------- */
+  var nf = new Intl.NumberFormat("da-DK");
+  function money(n) { return nf.format(Math.round(n)) + " " + D.pricelist.currency; }
+  /* Demo without prices: set pricelist.showPrices = false in the data file. */
+  function SP() { return D.pricelist.showPrices !== false; }
+  function priceCell(n) { return SP() ? '<td class="num">' + money(n) + "</td>" : ""; }
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function model(id) { return D.models.filter(function (m) { return m.id === id; })[0]; }
+  function allOptions(m) { var out = []; m.groups.forEach(function (g) { g.options.forEach(function (o) { out.push({ g: g, o: o }); }); }); return out; }
+  function findOpt(m, id) { var r = allOptions(m).filter(function (x) { return x.o.id === id; })[0]; return r && r.o; }
+  function itemClass(no) { var c = D.itemClasses.filter(function (k) { return no.indexOf(k.prefix) === 0; })[0]; return c ? c.prefix : "x"; }
+  function book(id) { return (D.sparePartsBooks || []).filter(function (b) { return b.id === id; })[0] || { title: id }; }
+  function sel(m) { if (!state.configs[m.id]) state.configs[m.id] = {}; return state.configs[m.id]; }
+  function isSel(m, g, o) { return (sel(m)[g.id] || []).indexOf(o.id) >= 0; }
+  function chosenIds(m) { var s = sel(m), ids = []; Object.keys(s).forEach(function (k) { ids = ids.concat(s[k]); }); return ids; }
+  function sales() { return state.mode === "sales"; }
+
+  function variant(m) {
+    var v = null;
+    chosenIds(m).forEach(function (id) { var o = findOpt(m, id); if (o && o.setsVariant) v = o.setsVariant; });
+    return v;
+  }
+
+  /* Is an option allowed right now? Returns "" when allowed, or the reason. */
+  function blocked(m, o) {
+    if (o.markets && o.markets.indexOf(state.market) < 0) {
+      var mk = D.markets.filter(function (x) { return x.id === state.market; })[0];
+      return "Not available in market: " + (mk ? mk.label : state.market);
+    }
+    var v = variant(m);
+    if (o.variants && v && o.variants.indexOf(v) < 0) return "Only for " + o.variants.join(" / ");
+    var ids = chosenIds(m), why = "";
+    (m.rules || []).forEach(function (r) {
+      if (r.type !== "excludes") return;
+      if (r.a === o.id && ids.indexOf(r.b) >= 0) why = r.message || "Not possible with " + r.b;
+      if (r.b === o.id && ids.indexOf(r.a) >= 0) why = r.message || "Not possible with " + r.a;
+    });
+    return why;
+  }
+
+  /* Remove choices that are no longer allowed (after market change etc.). */
+  function prune(m) {
+    var s = sel(m), changed = true, guard = 0;
+    while (changed && guard++ < 5) {
+      changed = false;
+      m.groups.forEach(function (g) {
+        var keep = (s[g.id] || []).filter(function (id) { var o = findOpt(m, id); return o && !blocked(m, o); });
+        if (keep.length !== (s[g.id] || []).length) { s[g.id] = keep; changed = true; }
+      });
+    }
+    /* A group with exactly one allowed option is chosen automatically. */
+    m.groups.forEach(function (g) {
+      var allowed = g.options.filter(function (o) { return !blocked(m, o); });
+      if (g.select === "one" && allowed.length === 1 && !(s[g.id] || []).length) s[g.id] = [allowed[0].id];
+    });
+  }
+
+  function groupDone(m, g) {
+    var n = (sel(m)[g.id] || []).length;
+    if (g.select === "many") return n >= (g.min || 0);
+    return g.optional ? n <= 1 : n === 1;
+  }
+
+  function evaluate(m) {
+    var lines = [], missing = [], notes = [], spare = [], total = 0, ids = chosenIds(m);
+    m.groups.forEach(function (g) {
+      var chosen = g.options.filter(function (o) { return isSel(m, g, o); });
+      chosen.forEach(function (o) {
+        lines.push({ g: g, o: o }); total += o.price;
+        (o.spareParts || []).forEach(function (sp) {
+          if (!spare.some(function (x) { return x.drawing === sp.drawing; })) spare.push(sp);
+        });
+      });
+      if (!groupDone(m, g)) missing.push(g);
+    });
+    (m.rules || []).forEach(function (r) {
+      if (r.type === "note" && ids.indexOf(r.if) >= 0) notes.push(r.message);
+      if (r.type === "requires" && ids.indexOf(r.if) >= 0) {
+        var ok = r.then.some(function (t) { return ids.indexOf(t) >= 0; });
+        if (!ok) { notes.push(r.message || "Missing a required option"); missing.push({ title: r.message || "Required option" }); }
+      }
+    });
+    var discount = sales() ? Math.max(0, Math.min(100, +state.discount || 0)) : 0;
+    return { lines: lines, missing: missing, notes: notes, spare: spare, total: total, discount: discount, net: total * (1 - discount / 100) };
+  }
+
+  function fromPrice(m) {
+    /* cheapest complete machine with the default market */
+    var sum = 0;
+    m.groups.forEach(function (g) {
+      var prices = g.options.filter(function (o) { return !o.markets || o.markets.indexOf(state.market) >= 0; }).map(function (o) { return o.price; }).sort(function (a, b) { return a - b; });
+      var need = g.select === "many" ? (g.min || 0) : (g.optional ? 0 : 1);
+      for (var i = 0; i < need && i < prices.length; i++) sum += prices[i];
+    });
+    return sum;
+  }
+
+  function itemsHtml(o) {
+    if (!sales()) return "";
+    return '<div class="items">' + o.items.map(function (it) {
+      return '<span class="itemno c' + itemClass(it.no) + '">' + (it.qty > 1 ? it.qty + " × " : "") + esc(it.no) + "</span>";
+    }).join("") + "</div>";
+  }
+
+  /* ---------- views ---------- */
+  function viewHome() {
+    var series = ["all"].concat(D.catalog.map(function (c) { return c.series; }).filter(function (s, i, a) { return a.indexOf(s) === i; }));
+    var list = D.catalog.filter(function (c) { return state.series === "all" || c.series === state.series; });
+    var h = '<h1>Configure your machine</h1><p class="lead">Choose a product, select the options you need and ' + (SP() ? "get a quote with the price from the " + esc(D.pricelist.name.toLowerCase()) : "send it as a request – prices on request") + ".</p>";
+    h += '<div class="filters">' + series.map(function (s) {
+      return '<button class="chip' + (state.series === s ? " on" : "") + '" data-series="' + esc(s) + '">' + (s === "all" ? "All products" : esc(s) + "-series") + "</button>";
+    }).join("") + "</div>";
+    h += '<div class="grid">' + list.map(function (c) {
+      var m = c.model && model(c.model);
+      if (!m) {
+        return '<div class="pcard pending"><div class="series">' + esc(c.series) + '-series</div><h3>' + esc(c.name) + '</h3><div class="grow"></div><span class="tag">Waiting for price list</span></div>';
+      }
+      var done = chosenIds(m).some(function (oid) { return findOpt(m, oid); });
+      return '<div class="pcard"><div class="series">' + esc(c.series) + '-series</div><h3>' + esc(m.name) + "</h3>" +
+        (SP() ? '<div class="from">From <b>' + money(fromPrice(m)) + "</b></div>" : "") +
+        '<div class="from">' + esc(m.specs.slice(0, 2).join(" · ")) + '</div><div class="grow"></div>' +
+        '<a class="btn" href="#/configure/' + esc(m.id) + '">' + (done ? "Continue configuration" : "Configure") + "</a></div>";
+    }).join("") + "</div>";
+    app.innerHTML = h;
+    app.querySelectorAll("[data-series]").forEach(function (b) {
+      b.onclick = function () { state.series = b.getAttribute("data-series"); save(); viewHome(); };
+    });
+  }
+
+  function viewConfigure(id) {
+    var m = model(id);
+    if (!m) { app.innerHTML = '<div class="empty">Product not found. <a href="#/">Back to products</a></div>'; return; }
+    prune(m); save();
+    var ev = evaluate(m), v = variant(m);
+    var h = '<div class="crumbs"><a href="#/">Products</a> › ' + esc(m.name) + "</div>";
+    h += '<div class="cfg"><div>';
+    h += "<h1>" + esc(m.name) + (v ? ' <span class="tag">' + esc(v) + "</span>" : "") + "</h1>";
+    h += '<div class="specs">' + m.specs.map(function (s) { return "<span>" + esc(s) + "</span>"; }).join("") + "</div>";
+
+    m.groups.forEach(function (g, gi) {
+      var many = g.select === "many";
+      h += '<section class="group' + (groupDone(m, g) ? " done" : "") + '"><div class="gh"><div class="step">' + (gi + 1) + "</div><div><h2>" + esc(g.title) + "</h2>" +
+        (sales() && g.titleDa ? '<div class="sub">' + esc(g.titleDa) + (g.sub ? " · " + esc(g.sub) : "") + "</div>" : "") + '</div><div class="hint">' +
+        (many ? (g.min ? "Choose one or more" : "Optional – choose any") : (g.optional ? "Optional – click again to remove" : "Choose one")) + "</div></div>";
+      g.options.forEach(function (o) {
+        var why = blocked(m, o), on = isSel(m, g, o);
+        h += '<label class="opt' + (on ? " sel" : "") + (why ? " off" : "") + '">' +
+          '<input type="' + (many ? "checkbox" : "radio") + '" name="' + esc(g.id) + '" data-g="' + esc(g.id) + '" data-o="' + esc(o.id) + '"' + (on ? " checked" : "") + (why ? " disabled" : "") + ">" +
+          '<span class="txt">' + esc(o.text) + (sales() && o.check ? '<span class="check">check price</span>' : "") +
+          (sales() && o.textDa ? "<small>" + esc(o.textDa) + "</small>" : "") +
+          (o.note && !why ? "<small>" + esc(o.note) + "</small>" : "") +
+          (why ? '<div class="why">' + esc(why) + "</div>" : "") + itemsHtml(o) + "</span>" +
+          '<span class="price">' + (SP() ? money(o.price) : "") + "</span></label>";
+      });
+      if (g.footnote) h += '<div class="footnote">' + esc(g.footnote) + "</div>";
+      h += "</section>";
+    });
+    h += "</div>";
+
+    /* summary */
+    var doneN = m.groups.filter(function (g) { return groupDone(m, g); }).length;
+    h += '<aside class="summary"><h2>Your ' + esc(m.name) + "</h2>";
+    h += '<div class="variant">' + (v ? "Variant " + esc(v) + " · " : "") + doneN + " of " + m.groups.length + " steps chosen</div>";
+    h += '<div class="progress"><div style="width:' + Math.round(doneN / m.groups.length * 100) + '%"></div></div>';
+    h += '<ul class="lines">' + ev.lines.map(function (l) {
+      return "<li><span>" + esc(l.g.title) + ": " + esc(shortText(l.o.text)) + "</span><span>" + (SP() ? money(l.o.price) : "✓") + "</span></li>";
+    }).join("") + ev.missing.map(function (g) { return '<li class="missing"><span>Choose: ' + esc(g.title) + "</span><span>—</span></li>"; }).join("") + "</ul>";
+    if (!SP()) {
+      h += '<div class="vat" style="text-align:left">Prices on request – this demo shows no prices.</div>';
+    } else {
+    if (sales()) {
+      h += '<div class="field">Discount % <input type="number" min="0" max="100" step="0.5" id="discount" value="' + esc(state.discount || 0) + '"></div>';
+      if (ev.discount) h += '<div class="lines" style="display:flex;justify-content:space-between;font-size:13.5px"><span>List price</span><span>' + money(ev.total) + "</span></div>";
+    }
+    h += '<div class="total"><span>Total</span><span>' + money(ev.net) + "</span></div>";
+    h += '<div class="vat">' + esc(D.pricelist.vatNote) + " · " + esc(D.pricelist.name) + "</div>";
+    }
+    if (ev.notes.length) h += '<div class="notes">' + ev.notes.map(function (n) { return "<p>" + esc(n) + "</p>"; }).join("") + "</div>";
+    h += '<div class="actions">' +
+      '<a class="btn" href="#/quote/' + esc(m.id) + '"' + (ev.missing.length ? ' onclick="return false" style="background:#c9ccd3;cursor:not-allowed" title="Choose all steps first"' : "") + ">" + (SP() ? "Get quote" : "Request quote") + "</a>" +
+      '<div class="row2">' + (sales() ? '<button class="btn secondary" id="csv">Order lines (CSV)</button>' : "") +
+      '<button class="btn secondary" id="reset"' + (sales() ? "" : ' style="grid-column:1/-1"') + ">Start over</button></div></div>";
+    if (sales() && ev.spare.length) {
+      h += '<details class="box" open><summary>Spare parts for this machine</summary><ul class="sp">' + ev.spare.map(function (sp) {
+        return "<li><b>" + esc(sp.title) + '</b><br><span class="itemno c10">' + esc(sp.drawing) + "</span> " + esc(book(sp.book).title) + ", page " + esc(sp.page) + "</li>";
+      }).join("") + "</ul></details>";
+    }
+    h += "</aside></div>";
+    app.innerHTML = h;
+
+    app.querySelectorAll("input[data-o]").forEach(function (inp) {
+      /* optional single-choice step: clicking the chosen option again removes it */
+      inp.onclick = function () {
+        var g = m.groups.filter(function (x) { return x.id === inp.getAttribute("data-g"); })[0];
+        if (g.select !== "many" && g.optional && isSel(m, g, { id: inp.getAttribute("data-o") })) {
+          sel(m)[g.id] = []; var y = window.scrollY; viewConfigure(id); window.scrollTo(0, y);
+        }
+      };
+      inp.onchange = function () {
+        var g = m.groups.filter(function (x) { return x.id === inp.getAttribute("data-g"); })[0], s = sel(m), oid = inp.getAttribute("data-o");
+        if (g.select === "many") {
+          var cur = (s[g.id] || []).filter(function (x) { return x !== oid; });
+          if (inp.checked) cur.push(oid);
+          s[g.id] = cur;
+        } else s[g.id] = [oid];
+        var y = window.scrollY; viewConfigure(id); window.scrollTo(0, y);
+      };
+    });
+    var r = document.getElementById("reset");
+    if (r) r.onclick = function () { state.configs[m.id] = {}; save(); viewConfigure(id); };
+    var d = document.getElementById("discount");
+    if (d) d.onchange = function () { state.discount = +d.value || 0; save(); var y = window.scrollY; viewConfigure(id); window.scrollTo(0, y); };
+    var c = document.getElementById("csv");
+    if (c) c.onclick = function () { downloadCsv(m, ev); };
+  }
+
+  function shortText(t) { return t.length > 60 ? t.slice(0, 57) + "…" : t; }
+
+  function downloadCsv(m, ev) {
+    var rows = [["Model", "Variant", "Group", "Option", "Item number", "Qty"].concat(SP() ? ["Option price " + D.pricelist.currency] : [])];
+    ev.lines.forEach(function (l) {
+      l.o.items.forEach(function (it, i) {
+        rows.push([m.name, variant(m) || "", l.g.title, l.o.text, it.no, it.qty].concat(SP() ? [i === 0 ? l.o.price : ""] : []));
+      });
+    });
+    if (SP()) rows.push(["", "", "", "Total", "", "", ev.net]);
+    var csv = "﻿" + rows.map(function (r) { return r.map(function (x) { return '"' + String(x).replace(/"/g, '""') + '"'; }).join(";"); }).join("\r\n");
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    a.download = m.id + "-configuration.csv";
+    a.click();
+  }
+
+  function viewQuote(id) {
+    var m = model(id);
+    if (!m) { location.hash = "#/"; return; }
+    prune(m);
+    var ev = evaluate(m), v = variant(m), cu = state.customer || {};
+    if (ev.missing.length) { location.hash = "#/configure/" + id; return; }
+    if (!state.quoteNo) { state.quoteNo = "Q" + Date.now().toString().slice(-6); save(); }
+    var today = new Date().toLocaleDateString("da-DK");
+    var h = '<div class="toolbar noprint"><a class="btn secondary" href="#/configure/' + esc(id) + '">‹ Change configuration</a><span style="flex:1"></span><button class="btn" id="print">Print / save as PDF</button></div>';
+    h += '<div class="quote"><div class="qh"><div><div class="series" style="font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em">' + (SP() ? "Quote" : "Quote request") + '</div><h1>' + esc(m.name) + (v ? " – " + esc(v) : "") + "</h1></div>" +
+      '<div class="meta">Quote no. ' + esc(state.quoteNo) + "<br>Date " + esc(today) + "<br>" + esc(D.pricelist.name) + "</div></div>";
+    h += '<div class="noprint" style="margin-bottom:16px"><div class="row2">' +
+      field("name", "Name", cu.name) + field("company", "Company / farm", cu.company) + field("email", "E-mail", cu.email) + field("phone", "Phone", cu.phone) +
+      '</div><div class="field">Comment<textarea id="c-comment" rows="2">' + esc(cu.comment || "") + "</textarea></div></div>";
+    h += '<div id="custPrint" style="margin-bottom:18px;font-size:14px"></div>';
+    h += "<table><thead><tr><th>Item</th>" + (sales() ? "<th>Item numbers</th>" : "") + (SP() ? '<th style="text-align:right">Price</th>' : "") + "</tr></thead><tbody>";
+    ev.lines.forEach(function (l) {
+      h += "<tr><td><b>" + esc(l.g.title) + "</b><br>" + esc(l.o.text) + "</td>" +
+        (sales() ? "<td>" + l.o.items.map(function (it) { return (it.qty > 1 ? it.qty + " × " : "") + esc(it.no); }).join("<br>") + "</td>" : "") +
+        priceCell(l.o.price) + "</tr>";
+    });
+    var cols = sales() ? 2 : 1;
+    if (!SP()) {
+      h += "</tbody></table>";
+    } else {
+    if (ev.discount) {
+      h += '<tr><td colspan="' + cols + '">List price</td><td class="num">' + money(ev.total) + "</td></tr>";
+      h += '<tr><td colspan="' + cols + '">Discount ' + esc(ev.discount) + ' %</td><td class="num">−' + money(ev.total - ev.net) + "</td></tr>";
+    }
+    h += '<tr class="grand"><td colspan="' + cols + '">Total ' + esc(D.pricelist.vatNote) + '</td><td class="num">' + money(ev.net) + "</td></tr></tbody></table>";
+    }
+    if (ev.notes.length) h += '<div class="notes" style="margin-top:16px">' + ev.notes.map(function (n) { return "<p>" + esc(n) + "</p>"; }).join("") + "</div>";
+    h += '<p style="font-size:12px;color:var(--muted);margin-top:24px">' + (SP() ? "Prices are list prices from the " + esc(D.pricelist.name.toLowerCase()) + ", " + esc(D.pricelist.vatNote) + ". " : "Prices on request. ") + "Subject to errors and changes.</p></div>";
+    app.innerHTML = h;
+
+    function paintCustomer() {
+      var c = state.customer || {}, parts = [c.name, c.company, c.email, c.phone].filter(Boolean);
+      document.getElementById("custPrint").innerHTML = parts.length ? "<b>Customer:</b> " + parts.map(esc).join(" · ") + (c.comment ? "<br><b>Comment:</b> " + esc(c.comment) : "") : "";
+    }
+    ["name", "company", "email", "phone", "comment"].forEach(function (k) {
+      var el = document.getElementById("c-" + k);
+      el.oninput = function () { state.customer = state.customer || {}; state.customer[k] = el.value; save(); paintCustomer(); };
+    });
+    paintCustomer();
+    document.getElementById("print").onclick = function () { window.print(); };
+  }
+  function field(k, label, val) { return '<div class="field">' + label + '<input id="c-' + k + '" value="' + esc(val || "") + '"></div>'; }
+
+  function viewData() {
+    if (!sales()) { state.mode = "sales"; save(); paintHeader(); }
+    var h = "<h1>Price list data</h1><p class=\"lead\">" + esc(D.pricelist.name) + " · source: " + esc(D.pricelist.source) + (SP() ? ". Lines marked <span class=\"check\">check price</span> were hard to read and must be verified." : ". Demo without prices.") + "</p>";
+    h += '<div class="legend">' + D.itemClasses.map(function (k) { return '<span><span class="itemno c' + k.prefix + '">' + k.prefix + "…</span> " + esc(k.label) + " – " + esc(k.description) + "</span>"; }).join("") + "</div>";
+
+    D.models.forEach(function (m) {
+      h += '<h2 class="section">' + esc(m.name) + "</h2>";
+      h += "<table><thead><tr><th>Group</th><th>Option (price list text)</th><th>Item numbers</th><th>Market</th><th>Spare parts</th>" + (SP() ? "<th style=\"text-align:right\">Price</th>" : "") + "</tr></thead><tbody>";
+      m.groups.forEach(function (g) {
+        g.options.forEach(function (o, i) {
+          h += "<tr><td>" + (i === 0 ? "<b>" + esc(g.title) + "</b>" : "") + "</td><td>" + esc(o.textDa || o.text) + (o.check ? '<span class="check">check</span>' : "") + "</td><td>" +
+            o.items.map(function (it) { return '<span class="itemno c' + itemClass(it.no) + '">' + (it.qty > 1 ? it.qty + "× " : "") + esc(it.no) + "</span>"; }).join(" ") + "</td><td>" +
+            (o.markets ? esc(o.markets.join(", ")) : "All") + "</td><td>" +
+            (o.spareParts || []).map(function (sp) { return '<span class="itemno c10">' + esc(sp.drawing) + "</span> p." + esc(sp.page); }).join("<br>") +
+            "</td>" + priceCell(o.price) + "</tr>";
+        });
+      });
+      h += "</tbody></table>";
+
+      /* item number analysis */
+      var map = {};
+      allOptions(m).forEach(function (x) {
+        x.o.items.forEach(function (it) { (map[it.no] = map[it.no] || []).push(x.g.title + ": " + shortText(x.o.text)); });
+      });
+      var nos = Object.keys(map).sort(function (a, b) { return map[b].length - map[a].length || a.localeCompare(b); });
+      var counts = {}; nos.forEach(function (n) { var c = itemClass(n); counts[c] = (counts[c] || 0) + 1; });
+      h += '<h2 class="section">Item numbers in ' + esc(m.name) + "</h2>";
+      h += '<p class="lead" style="margin-bottom:10px">' + nos.length + " different item numbers: " + Object.keys(counts).map(function (c) { return counts[c] + " starting with " + c; }).join(", ") +
+        ". Numbers used in more than one option are shared modules (for example a controller or a chute set that comes with several choices).</p>";
+      h += "<table><thead><tr><th>Item number</th><th>Type</th><th>Used in</th></tr></thead><tbody>" + nos.map(function (n) {
+        var k = D.itemClasses.filter(function (x) { return x.prefix === itemClass(n); })[0];
+        return "<tr" + (map[n].length > 1 ? ' style="background:#fffaf0"' : "") + '><td><span class="itemno c' + itemClass(n) + '">' + esc(n) + "</span></td><td>" + esc(k ? k.label : "Unknown") +
+          (map[n].length > 1 ? ' <span class="tag">shared × ' + map[n].length + "</span>" : "") + "</td><td>" + map[n].map(esc).join("<br>") + "</td></tr>";
+      }).join("") + "</tbody></table>";
+
+      h += '<h2 class="section">Rules</h2>';
+      h += (m.rules || []).length ? "<table><thead><tr><th>Type</th><th>When</th><th>Message</th></tr></thead><tbody>" + m.rules.map(function (r) {
+        return "<tr><td>" + esc(r.type) + "</td><td>" + esc(r.if || (r.a + " / " + r.b)) + "</td><td>" + esc(r.message) + "</td></tr>";
+      }).join("") + "</tbody></table>" : '<p class="lead">No rules yet.</p>';
+    });
+    app.innerHTML = h;
+  }
+
+  /* ---------- upload price list ---------- */
+  var pending = null; /* parsed file waiting for review */
+
+  function viewImport() {
+    if (!sales()) { state.mode = "sales"; save(); paintHeader(); }
+    var cur = loadImported();
+    var h = "<h1>Upload price list</h1>" +
+      '<p class="lead">Upload the price list as <b>PDF</b> or <b>Excel</b> (.xlsx, .xls, .csv). The configurator reads the products, the “Vælg …” steps, the item numbers and the prices. ' +
+      "You review the result before it is used. You can upload several files (for example one per product); a product with the same name is replaced.</p>";
+    if (cur && cur.models && cur.models.length) {
+      h += '<div class="notes" style="background:var(--sale-soft);color:var(--sale);display:flex;gap:12px;align-items:center;flex-wrap:wrap">' +
+        "<span><b>In use:</b> " + esc(cur.pricelist && cur.pricelist.name || "Uploaded price list") + " · " + cur.models.length + " product(s): " +
+        esc(cur.models.map(function (m) { return m.name; }).join(", ")) + (cur.pricelist && cur.pricelist.importedAt ? " · uploaded " + esc(new Date(cur.pricelist.importedAt).toLocaleString("da-DK")) : "") + "</span>" +
+        '<span style="flex:1"></span><button class="btn secondary" id="impExport">Download data (.json)</button><button class="btn secondary" id="impClear">Remove uploaded data</button></div>';
+    }
+    h += '<label class="drop" id="drop"><input type="file" id="impFile" accept=".pdf,.xlsx,.xls,.xlsm,.csv,.ods,.json" hidden>' +
+      "<b>Drop the price list here</b><br><span>or click to choose a file · PDF, Excel, CSV or a .json from this configurator</span></label>";
+    h += '<div id="impStatus" class="lead" style="margin-top:12px"></div><div id="imp"></div>';
+    app.innerHTML = h;
+
+    var fileInput = document.getElementById("impFile"), drop = document.getElementById("drop");
+    fileInput.onchange = function () { if (fileInput.files[0]) handleFile(fileInput.files[0]); };
+    drop.ondragover = function (e) { e.preventDefault(); drop.classList.add("over"); };
+    drop.ondragleave = function () { drop.classList.remove("over"); };
+    drop.ondrop = function (e) { e.preventDefault(); drop.classList.remove("over"); if (e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]); };
+    var ex = document.getElementById("impExport");
+    if (ex) ex.onclick = function () { downloadJson(loadImported()); };
+    var cl = document.getElementById("impClear");
+    if (cl) cl.onclick = function () {
+      if (!confirm("Remove the uploaded price list data? The built-in data stays.")) return;
+      localStorage.removeItem(IMPORT_STORE); applyImported(null); viewImport();
+    };
+    if (pending) renderPending();
+  }
+
+  function handleFile(file) {
+    var st = document.getElementById("impStatus");
+    st.textContent = "Reading " + file.name + " …";
+    PriceListImporter.readFile(file, function (i, n) { st.textContent = "Reading " + file.name + " – page " + i + " of " + n; })
+      .then(function (doc) {
+        if (doc.json) {
+          if (!doc.json.models) throw new Error("This .json is not a configurator data file.");
+          pending = { fileName: file.name, name: doc.json.pricelist && doc.json.pricelist.name || file.name, models: doc.json.models, warnings: [], rows: 0 };
+        } else {
+          var res = PriceListImporter.parse(doc, file.name);
+          var rows = doc.pages.reduce(function (a, p) { return a + p.rows.length; }, 0);
+          var year = (file.name.match(/20\d\d/) || [""])[0];
+          pending = { fileName: file.name, name: "Price list" + (year ? " " + year : "") , models: res.models, warnings: res.warnings, rows: rows, pages: doc.pages.length };
+        }
+        st.textContent = "";
+        renderPending();
+      })
+      .catch(function (err) { st.innerHTML = '<span style="color:var(--accent)">Could not read the file: ' + esc(err.message || err) + "</span>"; });
+  }
+
+  function renderPending() {
+    var p = pending, box = document.getElementById("imp");
+    if (!box) return;
+    var nG = 0, nO = 0;
+    p.models.forEach(function (m) { nG += m.groups.length; m.groups.forEach(function (g) { nO += g.options.length; }); });
+    var h = '<h2 class="section">Review: ' + esc(p.fileName) + "</h2>";
+    h += '<p class="lead" style="margin-bottom:10px">' + (p.pages ? p.pages + " page(s)/sheet(s), " + p.rows + " lines read. " : "") +
+      "Found <b>" + p.models.length + "</b> product(s), <b>" + nG + "</b> steps and <b>" + nO + "</b> options" +
+      (p.warnings.length ? ', <b style="color:var(--warn)">' + p.warnings.length + " line(s) not understood</b>" : "") + ".</p>";
+    if (!p.models.length) {
+      h += '<div class="notes">No products were found. If the PDF is a scanned picture it has no text to read — then an Excel version or a PDF exported from the original file is needed.</div>';
+    }
+    h += '<div class="field" style="max-width:360px">Price list name<input id="impName" value="' + esc(p.name) + '"></div>';
+    p.models.forEach(function (m, mi) {
+      h += '<div class="group" style="margin-top:14px"><div class="gh" style="flex-wrap:wrap">' +
+        '<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-mi="' + mi + '" data-f="include"' + (m.skip ? "" : " checked") + "> Use</label>" +
+        '<div class="field" style="margin:0">Product name<input data-mi="' + mi + '" data-f="name" value="' + esc(m.name) + '"></div>' +
+        '<div class="field" style="margin:0;width:90px">Series<input data-mi="' + mi + '" data-f="series" value="' + esc(m.series || "") + '"></div>' +
+        '<div class="hint">' + (m.specs || []).map(esc).join(" · ") + "</div></div>";
+      h += "<table style=\"border:0;border-radius:0\"><thead><tr><th>Step / option</th><th>Item numbers</th><th>Choice</th>" + (SP() ? "<th style=\"text-align:right\">Price</th>" : "") + "</tr></thead><tbody>";
+      m.groups.forEach(function (g, gi) {
+        var type = g.select === "many" ? (g.min ? "many1" : "many0") : (g.optional ? "one0" : "one1");
+        h += '<tr style="background:#f8f9fb"><td><b>' + esc(g.title) + "</b>" + (g.sub ? ' <span class="tag">' + esc(g.sub) + "</span>" : "") + "</td><td></td><td>" +
+          '<select data-mi="' + mi + '" data-gi="' + gi + '" data-f="type">' +
+          [["one1", "Choose one (required)"], ["one0", "Choose one (optional)"], ["many1", "One or more (required)"], ["many0", "Any (optional)"]].map(function (t) {
+            return '<option value="' + t[0] + '"' + (t[0] === type ? " selected" : "") + ">" + t[1] + "</option>";
+          }).join("") + "</select></td><td></td></tr>";
+        g.options.forEach(function (o) {
+          h += "<tr><td>" + esc(o.text) + (o.markets ? ' <span class="tag">' + esc(o.markets.join(", ")) + "</span>" : "") + "</td><td>" +
+            o.items.map(function (it) { return '<span class="itemno c' + itemClass(it.no) + '">' + (it.qty > 1 ? it.qty + "× " : "") + esc(it.no) + "</span>"; }).join(" ") +
+            "</td><td></td>" + priceCell(o.price) + "</tr>";
+        });
+      });
+      h += "</tbody></table></div>";
+    });
+    if (p.warnings.length) {
+      h += '<details class="box"><summary>Lines not understood (' + p.warnings.length + ")</summary><table><thead><tr><th>Where</th><th>Reason</th><th>Text</th></tr></thead><tbody>" +
+        p.warnings.map(function (w) { return "<tr><td>" + esc(w.page) + "</td><td>" + esc(w.reason) + "</td><td>" + esc(w.text) + "</td></tr>"; }).join("") + "</tbody></table></details>";
+    }
+    h += '<div style="display:flex;gap:8px;margin:18px 0 40px"><button class="btn" id="impUse"' + (p.models.length ? "" : " disabled") + '>Use this price list</button>' +
+      '<button class="btn secondary" id="impCancel">Cancel</button></div>';
+    box.innerHTML = h;
+
+    box.querySelectorAll("[data-mi]").forEach(function (el) {
+      el.onchange = function () {
+        var m = p.models[+el.getAttribute("data-mi")], f = el.getAttribute("data-f");
+        if (f === "include") m.skip = !el.checked;
+        else if (f === "name") m.name = el.value.trim() || m.name;
+        else if (f === "series") m.series = el.value.trim();
+        else if (f === "type") {
+          var g = m.groups[+el.getAttribute("data-gi")], v = el.value;
+          g.select = v.indexOf("many") === 0 ? "many" : "one";
+          g.min = /1$/.test(v) ? 1 : 0;
+          g.optional = v === "one0";
+        }
+      };
+    });
+    document.getElementById("impName").onchange = function (e) { p.name = e.target.value; };
+    document.getElementById("impCancel").onclick = function () { pending = null; viewImport(); };
+    document.getElementById("impUse").onclick = function () {
+      var use = p.models.filter(function (m) { return !m.skip; });
+      if (!use.length) return;
+      var cur = loadImported() || { models: [] };
+      use.forEach(function (m) {
+        delete m.skip;
+        /* demo without prices: never store prices from an uploaded file */
+        if (!SP()) m.groups.forEach(function (g) { g.options.forEach(function (o) { delete o.price; }); });
+        m.id = PriceListImporter.slug(m.name);
+        var i = cur.models.findIndex(function (x) { return x.id === m.id || norm(x.name) === norm(m.name); });
+        if (i >= 0) cur.models[i] = m; else cur.models.push(m);
+        delete state.configs[m.id];
+      });
+      cur.pricelist = { name: p.name, source: "Uploaded file: " + p.fileName, importedAt: new Date().toISOString() };
+      try { localStorage.setItem(IMPORT_STORE, JSON.stringify(cur)); }
+      catch (e) { alert("The browser could not store the price list: " + e.message); return; }
+      applyImported(cur); save();
+      pending = null;
+      location.hash = "#/";
+    };
+  }
+
+  function downloadJson(data) {
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
+    a.download = "configurator-pricelist.json";
+    a.click();
+  }
+
+  /* ---------- header + routing ---------- */
+  function paintHeader() {
+    document.getElementById("plName").textContent = SP() ? D.pricelist.name + " · " + D.pricelist.currency : "Demo";
+    var ms = document.getElementById("market");
+    ms.innerHTML = D.markets.map(function (mk) { return '<option value="' + esc(mk.id) + '"' + (mk.id === state.market ? " selected" : "") + ">" + esc(mk.label) + "</option>"; }).join("");
+    document.querySelectorAll(".seg button").forEach(function (b) { b.classList.toggle("on", b.getAttribute("data-mode") === state.mode); });
+    document.getElementById("navData").style.display = sales() ? "" : "none";
+    document.getElementById("navImport").style.display = sales() ? "" : "none";
+  }
+  document.getElementById("market").onchange = function (e) { state.market = e.target.value; save(); route(); };
+  document.querySelectorAll(".seg button").forEach(function (b) {
+    b.onclick = function () {
+      state.mode = b.getAttribute("data-mode"); save(); paintHeader();
+      if (!sales() && (location.hash === "#/data" || location.hash === "#/import")) location.hash = "#/"; else route();
+    };
+  });
+
+  function route() {
+    paintHeader();
+    var p = (location.hash || "#/").slice(2).split("/");
+    if (p[0] === "configure") viewConfigure(p[1]);
+    else if (p[0] === "quote") viewQuote(p[1]);
+    else if (p[0] === "data") viewData();
+    else if (p[0] === "import") viewImport();
+    else viewHome();
+  }
+  window.addEventListener("hashchange", function () { route(); window.scrollTo(0, 0); });
+  route();
+};
+</script>
+<script>
+/* Password lock: on the online demo all product data is encrypted (AES-256-GCM, key from
+ * PBKDF2-SHA256, 600 000 iterations) in data.enc and opens only with the access password.
+ * Locally (data/pricelist-2026.js loaded) the app starts directly. */
+(function () {
+  "use strict";
+  var KEY = "configurator-key-v1";
+  if (window.CONFIG_DATA) { window.startApp(); return; }
+  document.body.classList.add("locked");
+  var lock = document.getElementById("lock"), pw = document.getElementById("lockPw"), msg = document.getElementById("lockMsg"), btn = document.getElementById("lockBtn");
+  var bufP = fetch("data.enc", { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error("data.enc " + r.status); return r.arrayBuffer(); });
+
+  function decrypt(key, buf) {
+    return crypto.subtle.decrypt({ name: "AES-GCM", iv: new Uint8Array(buf, 16, 12) }, key, new Uint8Array(buf, 28)).then(function (plain) {
+      window.CONFIG_DATA = JSON.parse(new TextDecoder().decode(plain));
+    });
+  }
+  function open() {
+    document.body.classList.remove("locked"); lock.remove(); window.startApp();
+  }
+  function tryPassword() {
+    var p = pw.value;
+    if (!p) return;
+    btn.disabled = true; msg.textContent = "Opening …";
+    var key;
+    bufP.then(function (buf) {
+      return crypto.subtle.importKey("raw", new TextEncoder().encode(p), "PBKDF2", false, ["deriveKey"]).then(function (base) {
+        return crypto.subtle.deriveKey({ name: "PBKDF2", salt: new Uint8Array(buf, 0, 16), iterations: 600000, hash: "SHA-256" }, base, { name: "AES-GCM", length: 256 }, true, ["decrypt"]);
+      }).then(function (k) { key = k; return decrypt(k, buf); });
+    }).then(function () {
+      return crypto.subtle.exportKey("raw", key).then(function (raw) {
+        sessionStorage.setItem(KEY, btoa(String.fromCharCode.apply(null, new Uint8Array(raw))));
+      });
+    }).then(open).catch(function () {
+      btn.disabled = false; msg.textContent = "Wrong password."; pw.select();
+    });
+  }
+  btn.onclick = tryPassword;
+  pw.onkeydown = function (e) { if (e.key === "Enter") tryPassword(); };
+
+  /* already unlocked in this browser tab */
+  var saved = sessionStorage.getItem(KEY);
+  if (saved) {
+    var raw = Uint8Array.from(atob(saved), function (c) { return c.charCodeAt(0); });
+    crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["decrypt"]).then(function (k) {
+      return bufP.then(function (buf) { return decrypt(k, buf); });
+    }).then(open).catch(function () { sessionStorage.removeItem(KEY); lock.hidden = false; pw.focus(); });
+  } else { lock.hidden = false; pw.focus(); }
+})();
+</script>
+</body>
+</html>
