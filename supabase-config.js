@@ -7,6 +7,6 @@
  *            NEVER put the service_role / secret key here.
  */
 window.CONFIGURATOR_SUPABASE = {
-  url: "",
-  anonKey: ""
+  url: "https://atzbyhairckmjbeisgrs.supabase.co",
+  anonKey: "sb_publishable_3wazXAWIzjLGejHhOp1PhA__3Ogcz9f"
 };

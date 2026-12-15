@@ -393,13 +393,13 @@
   </div>
 </div>
 
-<script src="supabase-config.js?v=mxp3t5ay"></script>
-<script src="sb.js?v=mxp3t5ay"></script>
-<script src="importer.js?v=mxp3t5ay"></script>
-<script src="modules.js?v=mxp3t5ay"></script>
-<script src="store.js?v=mxp3t5ay"></script>
-<script src="admin.js?v=mxp3t5ay"></script>
-<script src="studio.js?v=mxp3t5ay"></script>
+<script src="supabase-config.js?v=mxp5upnv"></script>
+<script src="sb.js?v=mxp5upnv"></script>
+<script src="importer.js?v=mxp5upnv"></script>
+<script src="modules.js?v=mxp5upnv"></script>
+<script src="store.js?v=mxp5upnv"></script>
+<script src="admin.js?v=mxp5upnv"></script>
+<script src="studio.js?v=mxp5upnv"></script>
 <script>
 window.startApp = function () {
   "use strict";
@@ -1156,7 +1156,10 @@ window.startApp = function () {
       });
     }
 
-    if (window.SB.signedIn()) afterSignIn(); else signInScreen(false);
+    /* back from the link in the confirmation e-mail: clean the address, then sign in normally */
+    var back = /access_token=/.test(location.hash) ? "Your e-mail is confirmed. Sign in." : /error_description=/.test(location.hash) ? new URLSearchParams(location.hash.slice(1)).get("error_description") : "";
+    if (back) history.replaceState(null, "", location.pathname);
+    if (window.SB.signedIn()) afterSignIn(); else { signInScreen(false); if (back) say(back, /confirmed/.test(back)); }
   }
 
   if (window.CONFIG_DATA) { window.ConfigStore.Folder.init().then(window.startApp); return; }
