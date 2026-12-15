@@ -287,6 +287,88 @@
     main { padding: 0; }
     .quote { border: 0; padding: 0; }
   }
+  /* ---------- administration: side menu, module tables ---------- */
+  #side { position: fixed; left: 0; top: 0; bottom: 0; width: 236px; z-index: 9; background: #232936; color: #d5dae4; overflow: auto; padding: 62px 0 24px; font-size: 14px; }
+  #side[hidden] { display: none; }
+  body.admin main { max-width: none; margin-left: 236px; padding: 20px 28px 60px; }
+  #side .q { padding: 8px 14px 10px; position: relative; }
+  #side .q input { width: 100%; background: #313949; border: 1px solid #434d61; color: #fff; border-radius: 6px; padding: 7px 10px; font-size: 13.5px; }
+  #side .q input::placeholder { color: #9aa4b6; }
+  #side h4 { margin: 14px 0 3px; padding: 0 18px; font-size: 11.5px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; color: #97a1b3; }
+  #side a { display: flex; align-items: center; gap: 8px; padding: 7px 18px 7px 26px; text-decoration: none; color: #d5dae4; border-left: 4px solid transparent; }
+  #side a:hover { background: #2d3443; color: #fff; }
+  #side a.on { background: var(--accent); color: #fff; font-weight: 600; }
+  #side a .n { margin-left: auto; font-size: 11.5px; background: #3a4356; border-radius: 10px; padding: 0 7px; color: #dfe4ee; }
+  #side a.on .n { background: rgba(255,255,255,.25); color: #fff; }
+  #side a .n.hot { background: #f2b33d; color: #2b2100; font-weight: 700; }
+  #side .res { position: absolute; left: 14px; right: 14px; top: 44px; background: #fff; border-radius: 8px; box-shadow: 0 8px 30px rgba(0,0,0,.35); max-height: 60vh; overflow: auto; z-index: 5; }
+  #side .res a { color: var(--ink); padding: 7px 10px; border: 0; border-bottom: 1px solid var(--line); display: block; font-size: 13px; }
+  #side .res a:hover { background: var(--accent-soft); }
+  #side .res small { display: block; color: var(--muted); }
+  .savedline { height: 20px; display: flex; margin-top: -6px; }
+  .phead { display: flex; align-items: flex-start; gap: 18px; flex-wrap: wrap; margin-bottom: 10px; }
+  .phead h1 { margin: 2px 0 0; display: flex; align-items: center; gap: 10px; font-size: 25px; }
+  .phead h1 .ic { color: var(--accent); font-size: 21px; }
+  .phead .tools { margin-left: auto; display: flex; gap: 4px; align-items: center; }
+  .tool { background: none; border: 0; border-radius: 8px; padding: 6px 11px; display: grid; justify-items: center; gap: 1px; font-size: 12px; color: var(--ink); cursor: pointer; text-decoration: none; }
+  .tool i { font-style: normal; font-size: 17px; line-height: 1.25; color: var(--sale); }
+  .tool:hover { background: #e9ecf1; }
+  .ptabs { display: flex; justify-content: center; gap: 4px; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); margin-bottom: 16px; flex-wrap: wrap; }
+  .ptabs a { padding: 12px 18px; text-decoration: none; border-bottom: 3px solid transparent; font-size: 14px; color: var(--muted); }
+  .ptabs a.on { border-color: var(--accent); color: var(--ink); font-weight: 600; }
+  .panel { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); margin-bottom: 18px; padding: 14px 16px 16px; }
+  .panel > .ph { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
+  .panel > .ph h2 { display: flex; gap: 8px; align-items: center; cursor: default; }
+  .cnt { font-size: 12px; font-weight: 500; border: 1px solid var(--line); border-radius: 6px; padding: 0 7px; background: #f8f9fb; color: var(--muted); }
+  .fold { border: 0; background: none; cursor: pointer; font-size: 13px; width: 22px; padding: 0; color: var(--muted); }
+  .bar { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; flex-wrap: wrap; font-size: 13.5px; color: var(--muted); }
+  .bar input[type=search], .bar select { border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; font-size: 13.5px; background: #fff; color: var(--ink); }
+  .bar input[type=search] { width: 280px; }
+  .bar .r { margin-left: auto; display: flex; gap: 6px; }
+  .tw { overflow-x: auto; }
+  table.mt { border-radius: 0; font-size: 13.5px; }
+  table.mt th { text-transform: none; letter-spacing: 0; font-size: 12.5px; color: var(--ink); background: #eff1f4; white-space: nowrap; vertical-align: bottom; }
+  table.mt th.s { cursor: pointer; }
+  table.mt td { padding: 3px 6px; vertical-align: middle; }
+  table.mt td.ck, table.mt th.ck { width: 30px; text-align: center; }
+  table.mt tr:hover td { background: #fafbfc; }
+  table.mt tr.sel td { background: var(--accent-soft); }
+  table.mt input:not([type=checkbox]), table.mt select { width: 100%; min-width: 100px; border: 1px solid transparent; background: transparent; border-radius: 5px; padding: 5px 6px; font-size: 13.5px; color: var(--ink); }
+  table.mt input:not([type=checkbox]):hover, table.mt select:hover { border-color: #c3c7cf; background: #fff; }
+  table.mt input:focus, table.mt select:focus { border-color: var(--sale); background: #fff; outline: none; }
+  table.mt td.link a { color: var(--sale); text-decoration: none; font-weight: 600; }
+  table.mt td.link a:hover { text-decoration: underline; }
+  table.mt td.empty1 input { color: #b54708; }
+  .wide input { min-width: 260px !important; }
+  .st-old input, .st-old select { color: #98a0ad !important; }
+  .rule { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; margin-bottom: 12px; background: #fff; }
+  .rule.off { background: #f6f7f9; }
+  .rule .l1 { display: flex; gap: 10px; align-items: center; margin-bottom: 8px; flex-wrap: wrap; }
+  .rule .l1 input.nm { font-weight: 600; flex: 1; min-width: 200px; }
+  .rule input:not([type=checkbox]), .rule select { border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; font-size: 13.5px; background: #fff; max-width: 300px; }
+  .rule .cond { display: flex; gap: 7px; align-items: center; flex-wrap: wrap; margin: 6px 0; font-size: 13.5px; }
+  .rule .kw { font-weight: 700; font-size: 11.5px; width: 46px; color: var(--accent); letter-spacing: .05em; }
+  .rule .res1 { font-size: 13px; color: var(--muted); margin-top: 8px; }
+  .rule .res1 b { color: var(--ink); }
+  .rule ul { margin: 6px 0 0; padding-left: 18px; font-size: 12.5px; color: var(--muted); }
+  .cm { border-collapse: separate; border-spacing: 0; width: auto; font-size: 13px; }
+  .cm th { text-transform: none; letter-spacing: 0; font-weight: 500; color: var(--ink); font-size: 12.5px; }
+  .cm thead th { max-width: 130px; min-width: 84px; vertical-align: bottom; white-space: normal; border-left: 1px solid var(--line); }
+  .cm tbody th { max-width: 330px; position: sticky; left: 0; z-index: 1; border-right: 1px solid var(--line); }
+  .cm td { padding: 0; height: 1px; border-left: 1px solid var(--line); }
+  .cm td button { width: 100%; height: 100%; min-height: 36px; border: 0; background: #eaf6ef; color: var(--ok); font-weight: 700; cursor: pointer; font-size: 15px; }
+  .cm td button:hover { outline: 2px solid var(--ink); outline-offset: -2px; }
+  .cm td button.no { background: #fbe3e6; color: var(--accent); }
+  .cm td button.rl { background: repeating-linear-gradient(45deg,#f6dfc0 0 6px,#fbead3 6px 12px); color: #8a4b00; cursor: help; }
+  .flow { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; gap: 12px; align-items: stretch; margin-bottom: 18px; }
+  .flow > div { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; font-size: 13.5px; color: var(--muted); }
+  .flow > div b { display: block; color: var(--ink); font-size: 15px; margin-bottom: 4px; }
+  .flow > span { align-self: center; font-size: 24px; color: var(--muted); }
+  .flow .main { border: 2px solid var(--ok); }
+  .newpics { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0; }
+  .newpics img { width: 92px; height: 70px; object-fit: contain; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
+  @media (max-width: 900px) { #side { position: static; width: auto; padding: 8px 0; } body.admin main { margin-left: 0; padding: 14px; } .flow { grid-template-columns: 1fr; } .flow > span { display: none; } }
+  @media print { #side { display: none !important; } body.admin main { margin: 0; } }
 </style>
 </head>
 <body>
@@ -300,7 +382,7 @@
   <label>Market <select id="market"></select></label>
   <span class="who" id="who"></span>
 </header>
-<main id="app"></main>
+<div class="shell"><aside id="side" hidden></aside><main id="app"></main></div>
 <div id="lock" hidden>
   <div class="lockbox">
     <div class="brand"><span class="dot"></span>Configurator</div>
@@ -311,11 +393,13 @@
   </div>
 </div>
 
-<script src="supabase-config.js?v=mxnrcrfu"></script>
-<script src="sb.js?v=mxnrcrfu"></script>
-<script src="importer.js?v=mxnrcrfu"></script>
-<script src="store.js?v=mxnrcrfu"></script>
-<script src="admin.js?v=mxnrcrfu"></script>
+<script src="supabase-config.js?v=mxp3t5ay"></script>
+<script src="sb.js?v=mxp3t5ay"></script>
+<script src="importer.js?v=mxp3t5ay"></script>
+<script src="modules.js?v=mxp3t5ay"></script>
+<script src="store.js?v=mxp3t5ay"></script>
+<script src="admin.js?v=mxp3t5ay"></script>
+<script src="studio.js?v=mxp3t5ay"></script>
 <script>
 window.startApp = function () {
   "use strict";
@@ -323,10 +407,10 @@ window.startApp = function () {
   var app = document.getElementById("app");
   var STORE = "configurator-state-v1";
   /* ---------- product database (store.js) ---------- */
-  var PUBLISHED = JSON.parse(JSON.stringify({ pricelist: D.pricelist, catalog: D.catalog, models: D.models, images: D.images || {} }));
+  var PUBLISHED = JSON.parse(JSON.stringify({ pricelist: D.pricelist, catalog: D.catalog, models: D.models, modules: D.modules, domains: D.domains, constraints: D.constraints, images: D.images || {} }));
   var norm = ConfigStore.norm;
   var loaded = ConfigStore.load(PUBLISHED), db = loaded.db, dbOutdated = loaded.outdated;
-  function useDb() { D.pricelist = db.pricelist; D.catalog = db.catalog; D.models = db.models; D.images = db.images || (db.images = {}); }
+  function useDb() { ConfigModules.link(db); D.modules = db.modules; D.domains = db.domains; D.constraints = db.constraints; D.pricelist = db.pricelist; D.catalog = db.catalog; D.models = db.models; D.images = db.images || (db.images = {}); }
   /* pictures: products and options point to a picture by key */
   function img(key) { return key && D.images && D.images[key] || ""; }
   function catEntry(m) { return D.catalog.filter(function (c) { return c.model === m.id; })[0] || {}; }
@@ -371,6 +455,8 @@ window.startApp = function () {
       var mk = D.markets.filter(function (x) { return x.id === state.market; })[0];
       return "Not available in market: " + (mk ? mk.label : state.market);
     }
+    if (o.status === "old") return "No longer available";
+    if (o.status === "draft" && !sales()) return "Not available yet";
     var v = variant(m);
     if (o.variants && v && o.variants.indexOf(v) < 0) return "Only for " + o.variants.join(" / ");
     var ids = chosenIds(m), why = "";
@@ -379,8 +465,13 @@ window.startApp = function () {
       var other = r.a === o.id ? r.b : r.b === o.id ? r.a : null;
       if (other && ids.indexOf(other) >= 0) { var oo = findOpt(m, other); why = r.message || "Not possible with " + (oo ? oo.text : other); }
     });
-    return why;
+    if (why) return why;
+    /* property rules (modules.js) */
+    var g = m.groups.filter(function (x) { return x.options.indexOf(o) >= 0; })[0];
+    var bad = ConfigModules.broken(db, m, g, o, chosenOf(m), "block")[0];
+    return bad ? ConfigModules.reason(bad) : "";
   }
+  function chosenOf(m) { return function (x) { return x.options.filter(function (y) { return isSel(m, x, y); }); }; }
 
   /* Remove choices that are no longer allowed (after market change etc.). */
   function prune(m) {
@@ -425,6 +516,13 @@ window.startApp = function () {
         var ok = r.then.some(function (t) { return ids.indexOf(t) >= 0; });
         if (!ok) { notes.push(r.message || "Missing a required option"); missing.push({ title: r.message || "Required option" }); }
       }
+    });
+    m.groups.forEach(function (g) {
+      g.options.forEach(function (o) {
+        if (isSel(m, g, o)) ConfigModules.broken(db, m, g, o, chosenOf(m), "warn").forEach(function (b) {
+          var t = b.c.message || "Check: " + (b.c.name || "rule"); if (notes.indexOf(t) < 0) notes.push(t);
+        });
+      });
     });
     var discount = sales() ? Math.max(0, Math.min(100, +state.discount || 0)) : 0;
     return { lines: lines, missing: missing, notes: notes, spare: spare, total: total, discount: discount, net: total * (1 - discount / 100) };
@@ -513,7 +611,7 @@ window.startApp = function () {
       var many = g.select === "many";
       h += "<h2>" + esc(g.title) + "</h2>" + (sales() && g.titleDa ? '<div class="sub">' + esc(g.titleDa) + (g.sub ? " · " + esc(g.sub) : "") + "</div>" : "");
       h += '<div class="hint">' + (many ? (g.min ? "Choose one or more" : "Optional – choose any") : (g.optional ? "Optional – click again to remove" : "Choose one")) + "</div>";
-      h += '<div class="wopts">' + g.options.map(function (o) {
+      h += '<div class="wopts">' + g.options.filter(function (o) { return !o.status || o.status === "active" || (sales() && o.status === "draft"); }).map(function (o) {
         var why = blocked(m, o), on = isSel(m, g, o), pic = img(o.image);
         return '<label class="wopt' + (on ? " sel" : "") + (why ? " off" : "") + '"' + (pic ? ' data-img="' + esc(o.image) + '"' : "") + ">" +
           '<input type="' + (many ? "checkbox" : "radio") + '" name="' + esc(g.id) + '" data-g="' + esc(g.id) + '" data-o="' + esc(o.id) + '"' + (on ? " checked" : "") + (why ? " disabled" : "") + ">" +
@@ -672,7 +770,7 @@ window.startApp = function () {
   function field(k, label, val) { return '<div class="field">' + label + '<input id="c-' + k + '" value="' + esc(val || "") + '"></div>'; }
 
   function viewData() {
-    var h = (isAdmin() ? "<h1>Administration</h1>" + adminTabs("data") + "<h2 class=\"section\" style=\"margin-top:0\">Price list data</h2>" : "<h1>Price list data</h1>") + "<p class=\"lead\">" + esc(D.pricelist.name) + " · source: " + esc(D.pricelist.source) + (SP() ? ". Lines marked <span class=\"check\">check price</span> were hard to read and must be verified." : ". Demo without prices.") + "</p>";
+    var h = (isAdmin() ? "<h1>Price list data</h1>" : "<h1>Price list data</h1>") + "<p class=\"lead\">" + esc(D.pricelist.name) + " · source: " + esc(D.pricelist.source) + (SP() ? ". Lines marked <span class=\"check\">check price</span> were hard to read and must be verified." : ". Demo without prices.") + "</p>";
     h += '<div class="legend">' + D.itemClasses.map(function (k) { return '<span><span class="itemno c' + k.prefix + '">' + k.prefix + "…</span> " + esc(k.label) + " – " + esc(k.description) + "</span>"; }).join("") + "</div>";
 
     D.models.forEach(function (m) {
@@ -717,7 +815,7 @@ window.startApp = function () {
   var pending = null; /* parsed file waiting for review */
 
   function viewImport() {
-    var h = "<h1>Administration</h1>" + adminTabs("import") + "<h2 class=\"section\" style=\"margin-top:0\">Upload price list</h2>" +
+    var h = "<h1>Upload price list</h1>" +
       '<p class="lead">Upload the price list as <b>PDF</b> or <b>Excel</b> (.xlsx, .xls, .csv). The configurator reads the products, the “Vælg …” steps, the item numbers and the prices. ' +
       "You review the result before it is used. You can upload several files (for example one per product); a product with the same name is replaced. New products start as <b>Draft</b>; publish them under <a href=\"#/admin\">Products</a>.</p>";
     h += '<div class="admbar"><button class="btn secondary" id="tplDown">⬇ Download Excel template (with the current products)</button></div>';
@@ -863,15 +961,12 @@ window.startApp = function () {
       };
     });
   }
-  var adminUI = window.ConfigAdmin({
+  var adminApi = {
     app: app, esc: esc, model: model, SP: SP, download: downloadJson,
     db: function () { return db; }, saveDb: saveDb, resetDb: resetDb, outdated: function () { return dbOutdated; }
-  });
-  function adminTabs(active) {
-    return '<div class="admtabs">' + [["#/admin", "Products", "products"], ["#/import", "Upload price list", "import"], ["#/data", "Price list data", "data"], ["#/admin/backup", "Backup & publish", "backup"]].concat(window.CONFIG_ONLINE ? [["#/admin/accounts", "Accounts", "accounts"]] : []).map(function (t) {
-      return '<a href="' + t[0] + '" class="' + (t[2] === active ? "on" : "") + '">' + t[1] + "</a>";
-    }).join("") + "</div>";
-  }
+  };
+  var adminUI = window.ConfigAdmin(adminApi);
+  function adminTabs() { return ""; }   /* the menu is the side bar (studio.js) */
 
   /* ---------- header + routing ---------- */
   function paintHeader() {
@@ -897,13 +992,15 @@ window.startApp = function () {
     paintHeader();
     var p = (location.hash || "#/").slice(2).split("/");
     var adminOnly = p[0] === "admin" || p[0] === "import";
+    adminUI.side(isAdmin() && (adminOnly || p[0] === "data") ? p : null);
     if (adminOnly && !isAdmin()) { location.hash = "#/"; return; }
     if (p[0] === "data" && !sales()) { location.hash = "#/"; return; }
+    if (p[0] === "import" && !ConfigStore.isMaster()) { adminUI.view("elsewhere"); return; }
     if (p[0] === "configure") viewConfigure(p[1]);
     else if (p[0] === "quote") viewQuote(p[1]);
     else if (p[0] === "data") viewData();
     else if (p[0] === "import") viewImport();
-    else if (p[0] === "admin") adminUI.view(p[1], p[2]);
+    else if (p[0] === "admin") adminUI.view(p[1], p[2] && decodeURIComponent(p[2]), p[3]);
     else viewHome();
   }
   window.addEventListener("hashchange", function () { route(); window.scrollTo(0, 0); });
@@ -921,6 +1018,8 @@ window.startApp = function () {
   if (window.SB) { startOnline(); return; }
 
   function startOnline() {
+    var MASTER = "configurator-master:" + window.SB.url;
+    function ConfigStore_isMaster() { return localStorage.getItem(MASTER) === "1"; }
     var SEED = window.CONFIG_DATA || null;   /* local data files (only when working on this computer) */
     window.CONFIG_DATA = null;
     document.body.classList.add("locked");
@@ -975,6 +1074,7 @@ window.startApp = function () {
         var role = me.role === "admin" ? "admin" : me.role === "sales" ? "sales" : "customer";
         return window.SB.load().then(function (row) {
           if (!row) return emptyScreen(me, role);
+          window.CONFIG_MASTER = role === "admin" && ConfigStore_isMaster();
           return openData(row.data, row.version, me, role);
         });
       }).catch(function (err) {
@@ -1002,7 +1102,7 @@ window.startApp = function () {
       };
       function create(data) {
         say("Saving …", true);
-        window.SB.create(data).then(function (v) { openData(data, v, me, role); }).catch(function (err) { say(err.message); });
+        window.SB.create(data).then(function (v) { localStorage.setItem(MASTER, "1"); window.CONFIG_MASTER = true; openData(data, v, me, role); }).catch(function (err) { say(err.message); });
       }
     }
     function demoData(p) {
@@ -1019,6 +1119,7 @@ window.startApp = function () {
       delete d.images; d.imageFiles = {};
       d.pricelist = Object.assign({}, d.pricelist, { showPrices: false });
       (d.catalog || []).forEach(function (c) { delete c.image; });
+      (d.modules || []).forEach(function (m) { delete m.image; m.variants.forEach(function (v) { delete v.image; delete v.price; }); });
       (d.models || []).forEach(function (m) {
         delete m.image;
         m.groups.forEach(function (g) { delete g.image; g.options.forEach(function (o) { delete o.image; delete o.price; }); });
@@ -1034,18 +1135,23 @@ window.startApp = function () {
       };
     }
 
+    /* the original keeps the pictures themselves, not links */
+    function dataUrl(b) { return new Promise(function (ok, no) { var r = new FileReader(); r.onload = function () { ok(r.result); }; r.onerror = no; r.readAsDataURL(b); }); }
     /* load the pictures (private files) and start */
     function openData(data, version, me, role) {
       var files = data.imageFiles || {}, keys = Object.keys(files), done = 0;
       data.images = {};
       screen('<p>Loading pictures … <span id="olN">0</span> / ' + keys.length + '</p><div id="olMsg" class="olmsg"></div>');
       return Promise.all(keys.map(function (k) {
-        return window.SB.download(files[k]).then(function (b) { data.images[k] = URL.createObjectURL(b); })
+        return window.SB.download(files[k]).then(function (b) { return window.CONFIG_MASTER ? dataUrl(b) : URL.createObjectURL(b); }).then(function (u) { data.images[k] = u; })
           .catch(function () { /* a missing file: the picture is left out */ })
           .then(function () { var n = document.getElementById("olN"); if (n) n.textContent = ++done; });
       })).then(function () {
         window.CONFIG_DATA = data;
-        window.CONFIG_ONLINE = { version: version, role: role, me: me };
+        window.CONFIG_ONLINE = { version: version, role: role, me: me, master: !!window.CONFIG_MASTER };
+        if (!window.CONFIG_MASTER) return;
+        return window.ConfigStore.Local.get(window.ConfigStore.draftKey()).then(function (d) { window.CONFIG_ONLINE.draft = d || null; });
+      }).then(function () { return window.ConfigStore.Folder.init(); }).then(function () {
         open();
       });
     }
@@ -1053,7 +1159,7 @@ window.startApp = function () {
     if (window.SB.signedIn()) afterSignIn(); else signInScreen(false);
   }
 
-  if (window.CONFIG_DATA) { window.startApp(); return; }
+  if (window.CONFIG_DATA) { window.ConfigStore.Folder.init().then(window.startApp); return; }
   document.body.classList.add("locked");
   var lock = document.getElementById("lock"), pw = document.getElementById("lockPw"), msg = document.getElementById("lockMsg"), btn = document.getElementById("lockBtn");
   var bufP = fetch("data.enc", { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error("data.enc " + r.status); return r.arrayBuffer(); });
@@ -1064,7 +1170,7 @@ window.startApp = function () {
     });
   }
   function open() {
-    document.body.classList.remove("locked"); var l = document.getElementById("lock"); if (l) l.remove(); window.startApp();
+    document.body.classList.remove("locked"); var l = document.getElementById("lock"); if (l) l.remove(); (window.SB ? Promise.resolve() : window.ConfigStore.Folder.init()).then(window.startApp);
   }
   function tryPassword() {
     var p = pw.value;

@@ -15,5 +15,7 @@
     where email = 'YOUR-EMAIL-HERE';
    ```
 8. Sign in → *Copy the demo products (no pictures)* (demo password) or *Start empty*.
-9. Upload your own drawings: Administration → Products / Edit → ⬆ Upload.
-   Other people: they create an account, you approve them in **Administration → Accounts**.
+9. This computer now has **the original**. Work in Administration; every change is saved on this computer.
+   In **Publish** choose a folder (Chrome/Edge) so the original is also a file on the disk, and click **⬆ Publish** to send it online.
+   Other computers only see what was published. New pictures are shown before they are uploaded (check: no logo).
+10. Other people create an account; you approve them in **Administration → Accounts**.

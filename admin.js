@@ -3,13 +3,14 @@
  *   #/admin                 products: list, new, publish, order, delete
  *   #/admin/edit/<model>    product editor: specs, steps, options, rules
  *   #/admin/map/<model>     structure map: steps → options → items → assemblies → parts
- *   #/admin/backup          download / restore / reset the product data
+ *   #/admin/publish          download / restore / reset the product data
  * Every change is saved at once through the data store (store.js).
  */
 window.ConfigAdmin = function (api) {
   "use strict";
   var esc = api.esc, app = api.app;
 
+  var CM = window.ConfigModules, studio = null;
   var PAIR = { excludes: 1, warn: 1, question: 1 };
   var RULE_TYPES = [["excludes", "✗ not together"], ["requires", "→ needs"], ["warn", "! warning"], ["question", "? ask engineering"], ["note", "i note"]];
   function online() { return !!(window.CONFIG_ONLINE && window.SB); }
@@ -18,8 +19,16 @@ window.ConfigAdmin = function (api) {
   function db() { return api.db(); }
   function entryOf(m) { return db().catalog.filter(function (c) { return c.model === m.id; })[0]; }
   function changed(msg) {
+    note(msg || "Saved");
     try { api.saveDb(); flash(msg || "Saved"); }
     catch (e) { alert(e.message); }
+    if (studio) studio.badge();
+  }
+  /* what was changed, when and on which page (kept with the original, not published) */
+  function note(msg) {
+    var d = db(), at = location.hash.replace(/^#\/admin\/?/, "").split("/").slice(0, 2).join("/"), log = d.log = d.log || [], now = Date.now(), l = log[0];
+    if (l && l.msg === msg && l.at === at && now - new Date(l.t) < 120000) { l.t = new Date(now).toISOString(); l.n = (l.n || 1) + 1; return; }
+    log.unshift({ t: new Date(now).toISOString(), msg: msg, at: at }); log.length = Math.min(log.length, 300);
   }
   /* ---------- pictures ---------- */
   function pic(key) { var im = db().images || {}; return key && im[key] || ""; }
@@ -40,7 +49,10 @@ window.ConfigAdmin = function (api) {
       '<button class="ib" data-act="up"' + r + ' title="Upload picture">⬆</button></span>';
   }
   /* choose a picture file, make it max 900 px JPEG, keep it in the database; cb(key) */
-  function pickImage(cb) {
+  function pickImage(done) {
+    var at = location.hash;
+    /* the person went to another page while the picture was read: draw that page again */
+    function cb(key) { done(key); if (location.hash !== at) window.dispatchEvent(new Event("hashchange")); }
     var inp = document.createElement("input"); inp.type = "file"; inp.accept = "image/*";
     inp.onchange = function () {
       var f = inp.files[0]; if (!f) return;
@@ -51,17 +63,7 @@ window.ConfigAdmin = function (api) {
         var cx = cv.getContext("2d"); cx.fillStyle = "#fff"; cx.fillRect(0, 0, cv.width, cv.height); cx.drawImage(im, 0, 0, cv.width, cv.height);
         URL.revokeObjectURL(url);
         var key = uid("img"); db().images = db().images || {};
-        if (!online()) { db().images[key] = cv.toDataURL("image/jpeg", 0.82); cb(key); return; }
-        /* online: the picture goes to the private file storage; the products only keep its path */
-        flash("Uploading picture …");
-        cv.toBlob(function (blob) {
-          var path = "img/" + key + ".jpg";
-          window.SB.upload(path, blob).then(function () {
-            db().images[key] = URL.createObjectURL(blob);
-            db().imageFiles = db().imageFiles || {}; db().imageFiles[key] = path;
-            cb(key);
-          }).catch(function (e) { alert("The picture was not uploaded: " + e.message); });
-        }, "image/jpeg", 0.82);
+        db().images[key] = cv.toDataURL("image/jpeg", 0.82); cb(key);   /* uploaded when the products are published */
       };
       im.onerror = function () { alert("This file is not a picture the browser can read."); };
       im.src = url;
@@ -75,11 +77,7 @@ window.ConfigAdmin = function (api) {
     clearTimeout(flash.t); flash.t = setTimeout(function () { el.style.opacity = 0; }, 1400);
   }
   function move(arr, i, d) { var j = i + d; if (j < 0 || j >= arr.length) return false; var x = arr[i]; arr[i] = arr[j]; arr[j] = x; return true; }
-  function tabs(active) {
-    return '<div class="admtabs">' + [["#/admin", "Products", "products"], ["#/import", "Upload price list", "import"], ["#/data", "Price list data", "data"], ["#/admin/backup", "Backup & publish", "backup"]].concat(online() ? [["#/admin/accounts", "Accounts", "accounts"]] : []).map(function (t) {
-      return '<a href="' + t[0] + '" class="' + (t[2] === active ? "on" : "") + '">' + t[1] + "</a>";
-    }).join("") + '<span id="saved" class="saved"></span></div>';
-  }
+  function tabs() { return '<div class="savedline"><span id="saved" class="saved"></span></div>'; }   /* the menu is the side bar (studio.js) */
   function itemsToText(items) { return (items || []).map(function (it) { return (it.qty > 1 ? it.qty + " x " : "") + it.no; }).join(" + "); }
   function textToItems(t) {
     return String(t || "").split(/[+,;]/).map(function (p) { return p.trim(); }).filter(Boolean).map(function (p) {
@@ -99,8 +97,8 @@ window.ConfigAdmin = function (api) {
   /* ---------- products list ---------- */
   function viewProducts() {
     var d = db();
-    var h = "<h1>Administration</h1>" + tabs("products");
-    if (api.outdated()) h += '<div class="notes">A newer published version of the products exists. Your changes in this browser are kept. Go to <a href="#/admin/backup">Backup &amp; publish</a> to choose.</div>';
+    var h = "<h1>Products</h1>" + tabs("products");
+    if (api.outdated()) h += '<div class="notes">A newer published version of the products exists. Your changes in this browser are kept. Go to <a href="#/admin/publish">Publish</a> to choose.</div>';
     h += '<div class="admbar"><input id="npName" placeholder="New product name, e.g. K85 / K105"><input id="npSeries" placeholder="Series, e.g. K" style="width:120px"><button class="btn" id="npAdd">+ New product</button></div>';
     h += '<table class="adm"><thead><tr><th style="width:70px">Order</th><th style="width:84px">Picture</th><th>Series</th><th>Product</th><th>Configuration</th><th>Status</th><th></th></tr></thead><tbody>';
     d.catalog.forEach(function (c, i) {
@@ -197,6 +195,7 @@ window.ConfigAdmin = function (api) {
         '<select data-g="' + gi + '" data-f="type">' + [["one1", "Choose one (required)"], ["one0", "Choose one (optional)"], ["many1", "One or more (required)"], ["many0", "Any (optional)"]].map(function (t) {
           return '<option value="' + t[0] + '"' + (t[0] === type ? " selected" : "") + ">" + t[1] + "</option>";
         }).join("") + "</select>" +
+        (g.module ? '<a class="btn sm secondary" href="#/admin/module/' + esc(g.module) + '" title="This step uses a reusable module">◆ ' + esc((CM.module(db(), g.module) || {}).name || g.module) + "</a>" : '<button class="btn sm secondary" data-gmod="' + gi + '" title="Make this step a module that other products can use too">◆ Make module</button>') +
         '<span><button class="ib" data-gup="' + gi + '" title="Move step up">↑</button><button class="ib" data-gdown="' + gi + '" title="Move step down">↓</button><button class="ib bad" data-gdel="' + gi + '" title="Delete step">🗑</button></span></div>';
       h += '<table class="adm opts"><thead><tr><th style="width:70px">Picture</th><th>Option text (customer)</th><th>Price list text</th><th>Item numbers <small>(401000207 + 2 x 1010033495)</small></th><th>Market</th><th>Note</th><th>Spare parts <small>(drawing p.page)</small></th>' + (SP ? "<th>Price</th>" : "") + "<th></th></tr></thead><tbody>";
       g.options.forEach(function (o, oi) {
@@ -209,12 +208,13 @@ window.ConfigAdmin = function (api) {
           "<td><input " + a + ' data-f="note" value="' + esc(o.note || "") + '"></td>' +
           "<td><input " + a + ' data-f="spare" value="' + esc(spareToText(o.spareParts)) + '" class="mono"></td>' +
           (SP ? "<td><input " + a + ' data-f="price" type="number" min="0" value="' + esc(o.price || "") + '" style="width:110px"></td>' : "") +
-          '<td class="acts"><button class="ib" data-oup="' + gi + "," + oi + '">↑</button><button class="ib" data-odown="' + gi + "," + oi + '">↓</button><button class="ib bad" data-odel="' + gi + "," + oi + '">🗑</button></td></tr>';
+          '<td class="acts">' + (g.module ? "" : '<button class="ib" data-oup="' + gi + "," + oi + '">↑</button><button class="ib" data-odown="' + gi + "," + oi + '">↓</button>') + '<button class="ib bad" title="' + (g.module ? "Leave out of this product" : "Delete option") + '" data-odel="' + gi + "," + oi + '">🗑</button></td></tr>';
       });
-      h += '</tbody></table><div class="footnote" style="display:flex;gap:8px;align-items:center"><button class="btn sm secondary" data-oadd="' + gi + '">+ Add option</button>' +
+      h += '</tbody></table><div class="footnote" style="display:flex;gap:8px;align-items:center"><button class="btn sm secondary" data-oadd="' + gi + '">+ Add option</button>' + (g.not && g.not.length ? '<button class="btn sm secondary" data-gall="' + gi + '" title="Show all variants of the module again">Bring back ' + g.not.length + " left out</button>" : "") +
         '<input data-g="' + gi + '" data-f="footnote" value="' + esc(g.footnote || "") + '" placeholder="Footnote under this step (optional)" style="flex:1"></div></section>';
     });
-    h += '<div class="admbar"><input id="nsTitle" placeholder="New step, e.g. Brake system"><button class="btn" id="nsAdd">+ Add step</button></div>';
+    h += '<div class="admbar"><input id="nsTitle" placeholder="New step, e.g. Brake system"><button class="btn" id="nsAdd">+ Add step</button>' +
+      (db().modules.length ? '<select id="nsMod" style="width:auto"><option value="">or use a module …</option>' + db().modules.filter(function (x) { return !m.groups.some(function (g) { return g.module === x.id; }); }).map(function (x) { return '<option value="' + esc(x.id) + '">◆ ' + esc(x.name) + " (" + x.variants.length + " variants)</option>"; }).join("") + "</select>" : "") + "</div>";
 
     /* rules */
     var opts = []; m.groups.forEach(function (g) { g.options.forEach(function (o) { opts.push({ id: o.id, label: g.title + ": " + o.text }); }); });
@@ -302,7 +302,11 @@ window.ConfigAdmin = function (api) {
     on("data-oup", function (gi, oi) { if (move(m.groups[gi].options, oi, -1)) { changed(); rerender(); } });
     on("data-odown", function (gi, oi) { if (move(m.groups[gi].options, oi, 1)) { changed(); rerender(); } });
     on("data-odel", function (gi, oi) {
-      var o = m.groups[gi].options[oi];
+      var o = m.groups[gi].options[oi], gm = m.groups[gi];
+      if (gm.module) {
+        if (!confirm("Leave “" + o.text + "” out of " + m.name + "? It stays in the module for other products.")) return;
+        (gm.not = gm.not || []).push(o.id); changed("Variant left out"); rerender(); return;
+      }
       if (!confirm("Delete the option “" + o.text + "”?")) return;
       m.groups[gi].options.splice(oi, 1);
       m.rules = (m.rules || []).filter(function (r) { return [r.if, r.a, r.b].concat(r.then || []).indexOf(o.id) < 0; });
@@ -310,10 +314,20 @@ window.ConfigAdmin = function (api) {
     });
     on("data-oadd", function (gi) {
       var g = m.groups[gi];
-      g.options.push({ id: uid(g.id), text: "New option", items: [] });
+      if (g.module) CM.module(db(), g.module).variants.push({ id: uid(g.module), text: "New option", items: [], values: {} });
+      else g.options.push({ id: uid(g.id), text: "New option", items: [] });
       changed("Option added"); rerender();
       var rows = app.querySelectorAll('input[data-g="' + gi + '"][data-f="text"]'); var last = rows[rows.length - 1]; if (last) { last.focus(); last.select(); }
     });
+    on("data-gmod", function (gi) { var mo = CM.fromStep(db(), m, m.groups[gi]); changed("Module “" + mo.name + "” made"); rerender(); });
+    on("data-gall", function (gi) { delete m.groups[gi].not; changed("All variants shown"); rerender(); });
+    var nm = document.getElementById("nsMod");
+    if (nm) nm.onchange = function () {
+      var mo = CM.module(db(), nm.value); if (!mo) return;
+      var id = mo.id; while (m.groups.some(function (g) { return g.id === id; })) id = uid(mo.id);
+      var t = { id: id, title: mo.name, select: "one", min: 1, module: mo.id, options: [] }; if (mo.titleDa) t.titleDa = mo.titleDa;
+      m.groups.push(t); changed("Step added from module"); rerender();
+    };
     document.getElementById("nsAdd").onclick = function () {
       var t = document.getElementById("nsTitle").value.trim();
       if (!t) { document.getElementById("nsTitle").focus(); return; }
@@ -346,52 +360,13 @@ window.ConfigAdmin = function (api) {
     };
   }
 
-  /* ---------- backup & publish ---------- */
-  function viewBackup() {
-    var d = db();
-    var h = "<h1>Administration</h1>" + tabs("backup");
-    if (online()) h += '<section class="group"><div class="gh"><h2>Online database</h2></div><div class="footnote" style="font-size:14px;color:var(--ink)">' +
-      "<p>Every change is saved at once in <b>the online database (Supabase)</b>" + (d.updatedAt ? " – last change " + esc(new Date(d.updatedAt).toLocaleString("da-DK")) : "") + ". Everybody who signs in sees the same products. Supabase also keeps the last 30 versions.</p>" +
-      "<p>Download a copy now and then to keep one on your computer. Pictures are not in this file; they stay in the online file storage.</p></div></section>";
-    else h += '<section class="group"><div class="gh"><h2>Where the products are saved</h2></div><div class="footnote" style="font-size:14px;color:var(--ink)">' +
-      "<p>Right now your changes are saved in <b>" + esc(window.ConfigStore.where) + "</b>" + (d.updatedAt ? " (last change " + esc(new Date(d.updatedAt).toLocaleString("da-DK")) + ")" : "") + ". " +
-      "Other people see your changes when they are <b>published</b> as a new version of the site.</p>" +
-      "<p><b>To publish:</b> click <i>Download product data</i> and give the file to Claude. It becomes the new version on the TEST site, protected with the access password.</p>" +
-      '<p class="muted">Later the products will be saved in the online database, and every change will be visible to everybody at once.</p></div></section>';
-    h += '<div class="admbar" style="flex-wrap:wrap"><button class="btn" id="bDown">Download product data (.json)</button>' +
-      '<label class="btn secondary">Restore from file…<input type="file" id="bUp" accept=".json" hidden></label>' +
-      (online() ? "" : '<button class="btn secondary bad" id="bReset">Discard my changes (back to the published version)</button>') + "</div>";
-    var nP = d.catalog.length, nM = d.models.length, nO = 0; d.models.forEach(function (m) { m.groups.forEach(function (g) { nO += g.options.length; }); });
-    h += '<p class="lead">' + nP + " products, " + nM + " with configuration, " + nO + " options." + (d.dirty ? " There are changes that are not published yet." : " No changes since the published version.") + "</p>";
-    app.innerHTML = h;
-    document.getElementById("bDown").onclick = function () {
-      var data = window.ConfigStore.exportData(d);
-      data.exportedAt = new Date().toISOString();
-      api.download(data, "configurator-products-" + new Date().toISOString().slice(0, 10) + ".json");
-    };
-    document.getElementById("bUp").onchange = function (e) {
-      var f = e.target.files[0]; if (!f) return;
-      f.text().then(function (t) {
-        var x = JSON.parse(t);
-        if (!x.catalog || !x.models) throw new Error("not a product data file");
-        if (!confirm("Replace all products " + (online() ? "in the online database" : "in this browser") + " with the file “" + f.name + "”?" + (online() ? " Pictures in the file are not uploaded." : ""))) return;
-        d.catalog = x.catalog; d.models = x.models; if (x.pricelist) d.pricelist = x.pricelist;
-        changed("Restored"); viewBackup();
-      }).catch(function (err) { alert("Could not read the file: " + err.message); });
-    };
-    if (document.getElementById("bReset")) document.getElementById("bReset").onclick = function () {
-      if (!confirm("Discard all changes made in this browser and go back to the published products?")) return;
-      api.resetDb(); viewBackup(); flash("Back to published version");
-    };
-  }
-
   /* ---------- accounts (online database): approve people and give them a role ---------- */
   function viewAccounts() {
     if (!online()) { location.hash = "#/admin"; return; }
-    app.innerHTML = "<h1>Administration</h1>" + tabs("accounts") + '<p class="lead">Loading accounts …</p>';
+    app.innerHTML = "<h1>Accounts</h1>" + tabs("accounts") + '<p class="lead">Loading accounts …</p>';
     Promise.all([window.SB.members(), window.SB.roles()]).then(function (r) {
       var list = r[0] || [], roles = r[1] || [];
-      var h = "<h1>Administration</h1>" + tabs("accounts");
+      var h = "<h1>Accounts</h1>" + tabs("accounts");
       h += '<p class="lead">New accounts wait here until you set them to <b>active</b> and give them a role. <b>Administrator</b> edits products; <b>Sales</b> sees item numbers, drafts and spare parts; every other role sees the published products like a customer. The spare parts portal uses the same accounts when it is in the same Supabase project.</p>';
       h += '<table class="adm"><thead><tr><th>Name</th><th>E-mail</th><th>Company</th><th>Asked</th><th>Status</th><th>Role</th></tr></thead><tbody>' + list.map(function (u, i) {
         return "<tr" + (u.status === "pending" ? ' style="background:var(--warn-soft)"' : "") + "><td><b>" + esc(u.name || "") + "</b>" + (u.message ? "<br><small>" + esc(u.message) + "</small>" : "") + "</td><td>" + esc(u.email) + "</td><td>" + esc(u.company || "") + "</td>" +
@@ -408,7 +383,7 @@ window.ConfigAdmin = function (api) {
             .catch(function (e) { alert("Not saved: " + e.message); viewAccounts(); });
         };
       });
-    }).catch(function (e) { app.innerHTML = "<h1>Administration</h1>" + tabs("accounts") + '<div class="notes">Could not load the accounts: ' + esc(e.message) + "</div>"; });
+    }).catch(function (e) { app.innerHTML = "<h1>Accounts</h1>" + tabs("accounts") + '<div class="notes">Could not load the accounts: ' + esc(e.message) + "</div>"; });
   }
 
   /* ---------- structure map: product → steps → options → item numbers / drawings → parts → sub-assemblies ---------- */
@@ -564,13 +539,19 @@ window.ConfigAdmin = function (api) {
     qi.oninput = function () { clearTimeout(qt); qt = setTimeout(function () { mapOpen[key + ":q"] = qi.value.trim(); again(); var e = document.getElementById("mapQ"); e.focus(); e.setSelectionRange(e.value.length, e.value.length); }, 350); };
   }
 
+  studio = window.ConfigStudio({
+    esc: esc, app: app, api: api, db: db, changed: changed, note: note, thumb: thumb, pic: pic, picBtns: picBtns, pickImage: pickImage, downloadPic: downloadPic,
+    itemsToText: itemsToText, textToItems: textToItems, slug: slug, entryOf: entryOf, online: online, move: move, findAsm: findAsm, asmBooks: asmBooks, bookTitle: bookTitle
+  });
   return {
-    view: function (sub, id) {
+    side: function (p) { studio.side(p); },
+    view: function (sub, id, tab) {
+      if (sub === "accounts") { viewAccounts(); return; }
+      if (sub === "publish" || sub === "backup") { studio.view("publish"); return; }
+      if (!window.ConfigStore.isMaster()) { studio.view("elsewhere"); return; }
       if (sub === "edit") viewEditor(id);
       else if (sub === "map") viewMap(id);
-      else if (sub === "accounts") viewAccounts();
-      else if (sub === "backup") viewBackup();
-      else viewProducts();
+      else if (!sub || !studio.view(sub, id, tab)) viewProducts();
     }
   };
 };
