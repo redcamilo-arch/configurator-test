@@ -23,7 +23,7 @@
     return r.text().then(function (t) {
       var j = {}; try { j = JSON.parse(t); } catch (e) {}
       var m = j.msg || j.message || j.error_description || j.error || t || ("HTTP " + r.status);
-      if (/Invalid login credentials/i.test(m)) m = "Wrong e-mail or password.";
+      if (/Invalid login credentials/i.test(m)) m = "Wrong e-mail or password. First time here? Click “Create account” below.";
       if (/Email not confirmed/i.test(m)) m = "Confirm your e-mail first: open the link in the e-mail you got.";
       var e = new Error(m); e.status = r.status; throw e;
     });

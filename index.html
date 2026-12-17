@@ -393,13 +393,13 @@
   </div>
 </div>
 
-<script src="supabase-config.js?v=mxp5upnv"></script>
-<script src="sb.js?v=mxp5upnv"></script>
-<script src="importer.js?v=mxp5upnv"></script>
-<script src="modules.js?v=mxp5upnv"></script>
-<script src="store.js?v=mxp5upnv"></script>
-<script src="admin.js?v=mxp5upnv"></script>
-<script src="studio.js?v=mxp5upnv"></script>
+<script src="supabase-config.js?v=mxrwc6i6"></script>
+<script src="sb.js?v=mxrwc6i6"></script>
+<script src="importer.js?v=mxrwc6i6"></script>
+<script src="modules.js?v=mxrwc6i6"></script>
+<script src="store.js?v=mxrwc6i6"></script>
+<script src="admin.js?v=mxrwc6i6"></script>
+<script src="studio.js?v=mxrwc6i6"></script>
 <script>
 window.startApp = function () {
   "use strict";
@@ -1032,13 +1032,13 @@ window.startApp = function () {
     function wireOut() { var b = document.getElementById("olOut"); if (b) b.onclick = function () { window.SB.signOut(); signInScreen(); }; }
 
     function signInScreen(newAcc) {
-      screen("<p>" + (newAcc ? "Create your account. The Administrator approves it before you can see the products." : "Sign in with your e-mail.") + "</p>" +
+      screen("<p>" + (newAcc ? "<b>Create your account.</b> Use your e-mail and choose a new password. The Administrator approves it before you can see the products." : "Sign in with the e-mail and password of your account. The old demo password does not work here.") + "</p>" +
         '<input id="olEmail" type="email" placeholder="E-mail" autocomplete="username">' +
         '<input id="olPw" type="password" placeholder="Password' + (newAcc ? " (min. 8 characters)" : "") + '" autocomplete="' + (newAcc ? "new-password" : "current-password") + '">' +
         (newAcc ? '<input id="olName" placeholder="Your name"><input id="olCompany" placeholder="Company (optional)">' : "") +
         '<button class="btn" id="olGo">' + (newAcc ? "Create account" : "Sign in") + "</button>" +
         '<div id="olMsg" class="olmsg"></div>' +
-        '<a href="#" id="olSwitch" style="font-size:13px">' + (newAcc ? "I have an account – sign in" : "No account yet? Create one") + "</a>");
+        '<button class="btn secondary" id="olSwitch">' + (newAcc ? "I have an account – sign in" : "First time here? Create account") + "</button>");
       var em = document.getElementById("olEmail"), pw = document.getElementById("olPw"), go = document.getElementById("olGo");
       em.focus();
       document.getElementById("olSwitch").onclick = function (e) { e.preventDefault(); signInScreen(!newAcc); };
