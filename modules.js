@@ -146,6 +146,7 @@
   }
 
   window.ConfigModules = {
+    breaks: breaks, combos: combos,
     carry: carry,
     BASIC: BASIC, OPS: OPS, uid: uid, ensure: ensure, domain: domain, module: module, link: link, usedIn: usedIn, split: split, refs: refs,
     refModules: refModules, constraintsOf: constraintsOf, feature: feature, complete: complete, compare: compare, broken: broken, reason: reason, test: test, fromStep: fromStep

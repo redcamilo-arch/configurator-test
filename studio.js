@@ -36,6 +36,7 @@ window.ConfigStudio = function (H) {
       "<h4>Master data</h4>" + a("parts", "#/admin/parts", "Item numbers", n(partList())) + a("assemblies", "#/admin/assemblies", "Assemblies", nAsm) +
       a("import", "#/import", "Upload price list") + a("data", "#/data", "Price list data") +
       "<h4>Release</h4>" + a("publish", "#/admin/publish", "Publish", d.dirty && ST.isMaster() ? "changes" : "", d.dirty) + a("history", "#/admin/history", "History") +
+      "<h4>PDF</h4>" + a("pdf", "#/admin/pdf", "PDF configurator") + a("pdfdesign", "#/admin/pdfdesign", "PDF designer") + a("pdfinteractive", "#/admin/pdfinteractive", "Interactive PDF") +
       (H.online() ? a("accounts", "#/admin/accounts", "Accounts") : "");
     badge();
     var q = $("sideQ"), box = $("sideRes");

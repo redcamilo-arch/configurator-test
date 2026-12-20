@@ -20,7 +20,7 @@
   var PUB_IMAGES = {};
   /* online database (Supabase): set when the page was opened with an e-mail sign-in */
   var REMOTE = null;   /* { version, master }: master = the original is on this computer */
-  var EXTRA = ["modules", "domains", "constraints"];   /* shared building blocks (modules.js) */
+  var EXTRA = ["modules", "domains", "constraints", "pdf"];   /* pdf: settings of the PDF configurator (an object; [] = standard) */   /* shared building blocks (modules.js) */
   function remoteData(db) {
     var full = window.CONFIG_DATA || {}, out = {}, used = usedImages(db), files = {};
     Object.keys(full).forEach(function (k) { if (k !== "images") out[k] = full[k]; });

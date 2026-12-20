@@ -543,6 +543,7 @@ window.ConfigAdmin = function (api) {
     esc: esc, app: app, api: api, db: db, changed: changed, note: note, thumb: thumb, pic: pic, picBtns: picBtns, pickImage: pickImage, downloadPic: downloadPic,
     itemsToText: itemsToText, textToItems: textToItems, slug: slug, entryOf: entryOf, online: online, move: move, findAsm: findAsm, asmBooks: asmBooks, bookTitle: bookTitle
   });
+  var pdfui = window.ConfigPdfUI({ esc: esc, app: app, db: db, changed: changed });
   return {
     side: function (p) { studio.side(p); },
     view: function (sub, id, tab) {
@@ -551,6 +552,7 @@ window.ConfigAdmin = function (api) {
       if (!window.ConfigStore.isMaster()) { studio.view("elsewhere"); return; }
       if (sub === "edit") viewEditor(id);
       else if (sub === "map") viewMap(id);
+      else if (pdfui.view(sub)) return;
       else if (!sub || !studio.view(sub, id, tab)) viewProducts();
     }
   };
