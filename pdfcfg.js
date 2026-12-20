@@ -222,7 +222,7 @@
           function text(pg, s, x, y, o) { o = o || {}; var f = o.bold ? bold : helv, z = o.size || DS.font, t = safe(s); if (o.right) x -= f.widthOfTextAtSize(t, z); pg.drawText(t, { x: x, y: y, size: z, font: f, color: o.color || INK }); }
 
           /* the code: once, compressed; every field points to it */
-          var C = { o: P.o.map(function (x) { return { g: x.g, t: x.t, n: x.n, sv: x.sv, vs: x.vs }; }), gr: P.gr.map(function (g) { return { t: g.t, one: g.one, opt: g.opt, min: g.min, a: g.a, b: g.b }; }),
+          var C = { o: P.o.map(function (x) { return { g: x.g, t: x.t, n: showNo ? x.n : "", sv: x.sv, vs: x.vs }; }), gr: P.gr.map(function (g) { return { t: g.t, one: g.one, opt: g.opt, min: g.min, a: g.a, b: g.b }; }),
             bad: P.bad, warn: P.warn, note: P.note, req: P.req, name: m.name, F: { rules: IN.rules, auto: IN.auto, reasons: IN.reasons }, ask: IN.ask, done: IN.complete, miss: IN.missing, R: 0, S: 0 };
           var code = null, codeRef = null;
           function action() { return ctx.obj({ Type: "Action", S: "JavaScript", JS: codeRef }); }
@@ -379,6 +379,8 @@
             buttons.forEach(function (b) { act(b); flags(b, 0); });
             /* the date is filled in when the summary button is clicked; with the PDF made today it starts with today */
             try { if (IN.fields.date.on) form.getTextField("f_date").setText(new Date().toISOString().slice(0, 10)); } catch (e) {}
+            /* what the person already wrote on the web page (customer, order no. …) */
+            Object.keys(opts.fields || {}).forEach(function (k) { var v = opts.fields[k]; if (!v) return; try { form.getTextField("f_" + k).setText(safe(v)); } catch (e) {} });
             form.updateFieldAppearances(helv);
             /* remove buttons on the summary lines (ZapfDingbats, after the Helvetica pass) */
             for (r = 1; r <= C.R; r++) {

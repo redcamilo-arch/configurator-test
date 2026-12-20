@@ -404,14 +404,14 @@
   </div>
 </div>
 
-<script src="supabase-config.js?v=mxvrull6"></script>
-<script src="sb.js?v=mxvrull6"></script>
-<script src="importer.js?v=mxvrull6"></script>
-<script src="modules.js?v=mxvrull6"></script>
-<script src="store.js?v=mxvrull6"></script>
-<script src="admin.js?v=mxvrull6"></script>
-<script src="studio.js?v=mxvrull6"></script>
-<script src="pdfcfg.js?v=mxvrull6"></script>
+<script src="supabase-config.js?v=mxvskx6e"></script>
+<script src="sb.js?v=mxvskx6e"></script>
+<script src="importer.js?v=mxvskx6e"></script>
+<script src="modules.js?v=mxvskx6e"></script>
+<script src="store.js?v=mxvskx6e"></script>
+<script src="admin.js?v=mxvskx6e"></script>
+<script src="studio.js?v=mxvskx6e"></script>
+<script src="pdfcfg.js?v=mxvskx6e"></script>
 <script>
 window.startApp = function () {
   "use strict";
@@ -451,6 +451,18 @@ window.startApp = function () {
   function book(id) { return (D.sparePartsBooks || []).filter(function (b) { return b.id === id; })[0] || { title: id }; }
   function sel(m) { if (!state.configs[m.id]) state.configs[m.id] = {}; return state.configs[m.id]; }
   function isSel(m, g, o) { return (sel(m)[g.id] || []).indexOf(o.id) >= 0; }
+  /* the PDF configurator (pdfcfg.js) with the choices and customer data of this browser */
+  function pdfButton(style) { return window.ConfigPdf ? '<button class="btn secondary" id="pdfDl"' + (style ? ' style="' + style + '"' : "") + ' title="A PDF that works as the configurator: the rules are inside it and the last page is the summary to print. Rules and buttons work in Adobe Acrobat Reader and Firefox.">📄 Configurator as PDF</button>' : ""; }
+  function wirePdf(m) {
+    var b = document.getElementById("pdfDl"); if (!b) return;
+    b.onclick = function () {
+      var cu = state.customer || {}, t = b.textContent; b.disabled = true; b.textContent = "Making the PDF …";
+      ConfigPdf.download(db, m, { market: state.market, chosen: chosenIds(m), itemNos: sales(),
+        fields: { customer: [cu.name, cu.company].filter(Boolean).join(", "), contact: [cu.email, cu.phone].filter(Boolean).join(", "), order: state.quoteNo || "" } })
+        .catch(function (e) { alert("The PDF could not be made: " + e.message); })
+        .then(function () { b.disabled = false; b.textContent = t; });
+    };
+  }
   function chosenIds(m) { var s = sel(m), ids = []; Object.keys(s).forEach(function (k) { ids = ids.concat(s[k]); }); return ids; }
   function sales() { return state.role === "admin" || state.role === "sales"; }
   function isAdmin() { return state.role === "admin"; }
@@ -613,7 +625,7 @@ window.startApp = function () {
 
     /* picture */
     var hero = heroFor(m, g);
-    h += '<div class="wbody"><div class="wleft"><div class="wcrumb"><a href="#/">← back to products</a> / selected model: <b>' + esc(m.name) + "</b>" + (v ? ' <span class="tag">' + esc(v) + "</span>" : "") + "</div>";
+    h += '<div class="wbody"><div class="wleft"><div class="wcrumb" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><span><a href="#/">← back to products</a> / selected model: <b>' + esc(m.name) + "</b>" + (v ? ' <span class="tag">' + esc(v) + "</span>" : "") + '</span><span style="flex:1"></span>' + pdfButton("padding:6px 12px;font-size:13px") + "</div>";
     h += '<div class="hero">' + (hero ? '<img id="hero" src="' + hero + '" alt="">' : '<div class="noimg">' + esc(m.name) + "</div>") + "</div>";
     h += '<div class="specs">' + m.specs.map(function (s) { return "<span>" + esc(s) + "</span>"; }).join("") + "</div></div>";
 
@@ -706,6 +718,7 @@ window.startApp = function () {
         var y = window.scrollY; viewConfigure(id); window.scrollTo(0, y);
       };
     });
+    wirePdf(m);
     var r = document.getElementById("reset");
     if (r) r.onclick = function () { state.configs[m.id] = {}; goStep(m, 0); };
     var d = document.getElementById("discount");
@@ -741,7 +754,7 @@ window.startApp = function () {
     if (ev.missing.length) { location.hash = "#/configure/" + id; return; }
     if (!state.quoteNo) { state.quoteNo = "Q" + Date.now().toString().slice(-6); save(); }
     var today = new Date().toLocaleDateString("da-DK");
-    var h = '<div class="toolbar noprint"><a class="btn secondary" href="#/configure/' + esc(id) + '">‹ Change configuration</a><span style="flex:1"></span><button class="btn" id="print">Print / save as PDF</button></div>';
+    var h = '<div class="toolbar noprint"><a class="btn secondary" href="#/configure/' + esc(id) + '">‹ Change configuration</a><span style="flex:1"></span>' + pdfButton() + '<button class="btn" id="print">Print / save as PDF</button></div>';
     h += '<div class="quote"><div class="qh"><div><div class="series" style="font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em">' + (SP() ? "Quote" : "Quote request") + '</div><h1>' + esc(m.name) + (v ? " – " + esc(v) : "") + "</h1></div>" +
       '<div class="meta">Quote no. ' + esc(state.quoteNo) + "<br>Date " + esc(today) + "<br>" + esc(D.pricelist.name) + "</div></div>";
     h += '<div class="noprint" style="margin-bottom:16px"><div class="row2">' +
@@ -778,6 +791,7 @@ window.startApp = function () {
     });
     paintCustomer();
     document.getElementById("print").onclick = function () { window.print(); };
+    wirePdf(m);
   }
   function field(k, label, val) { return '<div class="field">' + label + '<input id="c-' + k + '" value="' + esc(val || "") + '"></div>'; }
 
